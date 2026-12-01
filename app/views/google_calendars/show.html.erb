@@ -6,6 +6,14 @@
     <p><%= @pending_count %> booking changes awaiting synchronization.</p>
     <% if @connection.sync_contacts? %>
       <p><%= @pending_contacts %> contact changes awaiting synchronization.</p>
+      <% if @failed_users.any? %>
+        <p><%= status_label("Error") %> <%= pluralize(@failed_users.size, "contact") %> failed to sync and will be retried:</p>
+        <ul class="contact-sync-failures">
+          <% @failed_users.each do |user| %>
+            <li data-contact-sync-failure="<%= user.id %>"><%= link_to user.name, participant_path(user) %>: <%= @contact_failures[user.id] %></li>
+          <% end %>
+        </ul>
+      <% end %>
     <% end %>
     <%= form_with scope: :google_calendar, url: program_google_calendar_path(@program), method: :patch, class: "google-sync-options" do |form| %>
       <p>

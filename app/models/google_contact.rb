@@ -61,10 +61,18 @@ class GoogleContact
     service = connection.people_service
     GoogleContactLabel.where(google_account_id: connection.google_account_id, program_id: connection.program_id)
                       .each_entry { |label| label.verify(service) }
-  rescue Google::Apis::Error, Signet::AuthorizationError
-    nil
+  rescue Google::Apis::Error, Signet::AuthorizationError => e
+    SystemEvent.error('google_contact_check_failed', program_id: connection.program_id, message: e.class.name)
   end
   private_class_method :verify_labels
+
+  # Users whose contacts failed to sync for the programs' connections, with the latest safe error classification.
+  def self.failures(programs)
+    accounts = GoogleCalendarConnection.with_contacts_access.where(sync_contacts: true,
+                                                                   :program_id.in => programs.map(&:id))
+                                       .distinct(:google_account_id)
+    where(:google_account_id.in => accounts, :attempts.gt => 0).pluck(:user_id, :last_error).to_h
+  end
 
   def deliver(token)
     roster = GoogleContactRoster.new(google_account_id, user)
@@ -73,9 +81,22 @@ class GoogleContact
     connection = roster.credentials
     return retry_later(token, 'organizer access required') unless connection
 
-    GoogleContactWriter.new(self, connection).write(roster)
-    finish(token, verify: false)
+    write(roster, connection, token)
   rescue StandardError => e
-    retry_later(token, e.class.name)
+    fail_delivery(token, e.class.name)
+  end
+
+  private
+
+  def write(roster, connection, token)
+    GoogleContactWriter.new(self, connection).write(roster)
+    SystemEvent.info('google_contact_recovered', user_id: user_id) if attempts.positive?
+    finish(token, verify: false)
+  end
+
+  # Records an event on the first failure only, so retries do not flood the log.
+  def fail_delivery(token, classification)
+    SystemEvent.error('google_contact_failed', user_id: user_id, message: classification) if attempts.zero?
+    retry_later(token, classification)
   end
 end

@@ -1,7 +1,7 @@
 <main>
   <%= render "venues/navigation", venue: @venue, active: "coordinators" %>
   <h1>Coordinators</h1>
-  <%= render "shared/coordinators_table", coordinators: @coordinators,
+  <%= render "shared/coordinators_table", coordinators: @coordinators, contact_failures: @contact_failures,
                                           remove_path: ->(membership) { venue_coordinator_path(@venue, membership) } %>
   <p class="coordinator-invitation-action"><%= link_to "Invite a Coordinator", new_venue_coordinator_path(@venue), class: "button-link" %></p>
 </main>

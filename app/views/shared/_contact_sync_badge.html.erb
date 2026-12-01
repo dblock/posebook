@@ -1,0 +1,3 @@
+<% if (failure = local_assigns[:failures].to_h[user.id]) %>
+  <%= status_label("Contact Sync Failed", title: failure, data: { contact_sync_failure: user.id.to_s }) %>
+<% end %>

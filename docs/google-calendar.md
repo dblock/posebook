@@ -58,6 +58,8 @@ Turning **Sync Contacts** off, a person leaving the program, or their account be
 
 Disconnecting the calendar, turning **Sync Contacts** off, or connecting a different Google account deletes the program's contacts and labels from the Google account they synced to. Posebook keeps an encrypted copy of that account's credentials only until the removal finishes. If it cannot finish within a week, for example because access was revoked in Google, the remaining contacts are left in Google. The program's Google Calendar page shows the count of contact changes awaiting synchronization alongside calendar changes.
 
+A contact that fails to sync shows a **Contact Sync Failed** badge next to the person on the program's models and coordinators pages, with the error in its tooltip, and the program's Google Calendar page lists the failing people and errors. Failures retry with backoff, and the badge clears once the contact syncs. System admins see failures, recoveries, failed daily label checks, and finished or expired cleanups under **Admin**, **Events**, filtered to errors with **Error**; events are kept for 90 days and store only error classifications, never contact details or provider responses.
+
 ## Monitor and Disconnect
 
 Every 12 hours, the shared worker schedules a separate response check for each synchronized upcoming booking. Organizers see a one-word Google RSVP label beside the booking status in calendars, history, and booking editing: Pending, Accepted, Tentative, or Declined. Pending means Google reports that the model has not responded. The label's tooltip shows the last successful check in the session's time zone. Models, unrelated users, and public visitors do not see these labels.
