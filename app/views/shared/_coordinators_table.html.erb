@@ -12,7 +12,7 @@
                 <div><%= link_to membership.user.name, participant_path(membership.user) %><br><%= membership.user.email %></div>
               </div>
             </td>
-            <td><%= status_label(membership.user.active? ? "Active" : "Inactive") %></td>
+            <td><%= status_label(membership.user.active? ? "Active" : "Inactive") %><%= render "shared/contact_sync_badge", user: membership.user, failures: local_assigns[:contact_failures] %></td>
             <td><%= button_to "Remove Coordinator", remove_path.call(membership), method: :delete, class: "secondary-action" %></td>
           </tr>
         <% end %>

@@ -59,6 +59,7 @@ class GoogleContactCleanup
 
     remove_labels
     destroy
+    SystemEvent.info('google_contact_cleanup_finished', program_id: program_id)
   rescue Google::Apis::Error, Signet::AuthorizationError
     nil
   end
@@ -82,5 +83,6 @@ class GoogleContactCleanup
     users = self.class.labeled(google_account_id, program_id)
     GoogleContact.where(google_account_id: google_account_id, :user_id.in => users).set(due_at: nil)
     destroy
+    SystemEvent.error('google_contact_cleanup_expired', program_id: program_id)
   end
 end

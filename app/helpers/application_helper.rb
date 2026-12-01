@@ -5,6 +5,7 @@ module ApplicationHelper
     'confirmed' => 'success', 'completed' => 'success', 'active' => 'success', 'available' => 'success',
     'accepted' => 'success', 'public' => 'success', 'open' => 'success', 'enabled' => 'success',
     'invited' => 'success',
+    'error' => 'danger', 'contact sync failed' => 'danger',
     'canceled' => 'danger', 'revoked' => 'danger', 'inactive' => 'danger',
     'closed' => 'danger', 'declined' => 'danger',
     'pending' => 'warning', 'paused' => 'warning', 'rescheduled' => 'warning', 'uninvited' => 'warning',

@@ -24,6 +24,7 @@
               </td>
               <td>
                 <%= render "shared/participant_identity", participant: membership.user %>
+                <%= render "shared/contact_sync_badge", user: membership.user, failures: @contact_failures %>
                 <% if membership.notes.present? %>
                   <details><summary>Coordinator Notes</summary><p class="participant-notes"><%= membership.notes %></p></details>
                 <% end %>

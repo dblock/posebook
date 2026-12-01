@@ -14,6 +14,7 @@ class ProgramParticipantsController < ApplicationController
 
     @roster = ProgramRoster.new(@program, cursor: params[:cursor], status: status)
     @memberships = @roster.memberships
+    @contact_failures = GoogleContact.failures([@program])
   end
 
   def edit

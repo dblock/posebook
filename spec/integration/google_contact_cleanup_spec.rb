@@ -14,7 +14,10 @@ RSpec.describe GoogleContactCleanup, :aggregate_failures, :database do
     drain
   end
 
-  after { described_class.where(google_account_id: account).delete_all }
+  after do
+    described_class.where(google_account_id: account).delete_all
+    SystemEvent.where(program_id: program.id).delete_all
+  end
 
   def cleanup = described_class.where(google_account_id: account).first
 
@@ -36,6 +39,7 @@ RSpec.describe GoogleContactCleanup, :aggregate_failures, :database do
     expect(google.groups).to be_empty
     expect(GoogleContactLabel.where(google_account_id: account)).to be_empty
     expect(cleanup).to be_nil
+    expect(SystemEvent.where(program_id: program.id).pluck(:kind)).to eq(['google_contact_cleanup_finished'])
   end
 
   it 'deletes contacts and labels when contacts sync is turned off' do
@@ -72,5 +76,6 @@ RSpec.describe GoogleContactCleanup, :aggregate_failures, :database do
     expect(cleanup).to be_nil
     expect(contact(participant).due_at).to be_nil
     expect(google.contact_named('Avery Model')).to be_present
+    expect(SystemEvent.errors.where(program_id: program.id).pluck(:kind)).to eq(['google_contact_cleanup_expired'])
   end
 end

@@ -16,6 +16,7 @@ Rails.application.routes.draw do
       end
     end
     get 'history', to: 'history#index', as: :history
+    get 'events', to: 'events#index', as: :events
     resources :users, only: %i[index show edit update] do
       member do
         %i[bookings programs applications history photos security].each { |page| get page }
