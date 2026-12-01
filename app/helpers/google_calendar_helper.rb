@@ -9,7 +9,7 @@ module GoogleCalendarHelper
     end.uniq
     return if ids.empty?
 
-    connections = GoogleCalendarConnection.where(:program_id.in => ids, enabled: true).index_by(&:program_id)
+    connections = GoogleCalendarConnection.syncing_calendar.in(program_id: ids).index_by(&:program_id)
     google_calendar_connections.merge!(ids.index_with { |id| connections[id] })
   end
 
@@ -31,7 +31,7 @@ module GoogleCalendarHelper
     return {} unless current_user && google_calendar_manager?(program)
 
     connection = google_calendar_connections.fetch(program.id) do
-      GoogleCalendarConnection.where(program_id: program.id, enabled: true).first
+      GoogleCalendarConnection.syncing_calendar.where(program_id: program.id).first
     end
     return {} unless connection&.authorized?
 

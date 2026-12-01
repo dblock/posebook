@@ -185,4 +185,5 @@
 - [#202](https://github.com/dblock/posebook/pull/202): Update the matching parallel_tests-ci gem and reusable workflow to 0.3.0, which skips timing collection on pull requests - [@dblock](https://github.com/dblock).
 - [#203](https://github.com/dblock/posebook/pull/203): Add a one-minute promo video to the README, with its sources, captured inputs, and rebuild steps in `artwork/promo` - [@dblock](https://github.com/dblock).
 - [#204](https://github.com/dblock/posebook/pull/204): Update `kotoshu` to 1.0.9 and `lutaml-model` to 0.8.194, which allow `rubyzip` 3.7.0, fixing a `rubyzip` path traversal vulnerability - [@dblock](https://github.com/dblock).
+- [#205](https://github.com/dblock/posebook/pull/205): Add a Sync Calendar option to Google Calendar connections that cancels upcoming events when turned off and restores them when turned back on - [@dblock](https://github.com/dblock).
 - Your contribution here.

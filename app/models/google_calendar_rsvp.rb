@@ -4,7 +4,7 @@ class GoogleCalendarRsvp
   STATUSES = %w[needsAction accepted tentative declined].freeze
 
   def self.enqueue_checks
-    programs = GoogleCalendarConnection.where(enabled: true).distinct(:program_id)
+    programs = GoogleCalendarConnection.syncing_calendar.distinct(:program_id)
     bookings = Booking.upcoming.where(:program_id.in => programs).pluck(:id)
     syncs = GoogleCalendarSync.where(:booking_id.in => bookings, :fingerprint.ne => nil)
     syncs.each do |sync|
@@ -35,7 +35,7 @@ class GoogleCalendarRsvp
   private
 
   def connection_for(sync)
-    GoogleCalendarConnection.where(program_id: sync.program_id, enabled: true).first
+    GoogleCalendarConnection.syncing_calendar.where(program_id: sync.program_id).first
   end
 
   def eligible?(sync, connection)

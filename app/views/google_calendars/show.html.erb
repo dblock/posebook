@@ -4,6 +4,13 @@
   <% if @connection&.enabled? %>
     <p>Connected calendar: <%= @connection.calendar_id %></p>
     <p><%= @pending_count %> booking changes awaiting synchronization.</p>
+    <%= form_with scope: :google_calendar, url: program_google_calendar_path(@program), method: :patch, class: "google-sync-options" do |form| %>
+      <p>
+        <label><%= form.check_box :sync_calendar, checked: @connection.sync_calendar? %> Sync Calendar</label><br>
+        <small>Turning this off cancels upcoming Google Calendar events; past events stay.</small>
+      </p>
+      <%= form.submit "Save Sync Options" %>
+    <% end %>
     <%= button_to "Disconnect Google Calendar", program_google_calendar_path(@program), method: :delete %>
     <p><small>Disconnecting leaves existing events.</small></p>
   <% end %>

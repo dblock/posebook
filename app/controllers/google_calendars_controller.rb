@@ -18,6 +18,17 @@ class GoogleCalendarsController < ApplicationController
     authorize_calendar(calendar_id)
   end
 
+  def update
+    connection = GoogleCalendarConnection.where(program_id: @program.id, enabled: true).first
+    alert = t('google_calendar.not_connected')
+    return redirect_to program_google_calendar_path(@program), alert: alert unless connection
+
+    sync_calendar = params.expect(google_calendar: [:sync_calendar])[:sync_calendar] == '1'
+    apply_calendar_sync(connection, sync_calendar)
+    redirect_to program_google_calendar_path(@program),
+                notice: t(sync_calendar ? 'google_calendar.calendar_on' : 'google_calendar.calendar_off')
+  end
+
   def destroy
     connection = GoogleCalendarConnection.where(program_id: @program.id).first
     connection&.update!(enabled: false, encrypted_refresh_token: nil)
@@ -25,6 +36,11 @@ class GoogleCalendarsController < ApplicationController
   end
 
   private
+
+  def apply_calendar_sync(connection, sync_calendar)
+    connection.update!(sync_calendar: sync_calendar)
+    sync_calendar ? GoogleCalendarSync.reconcile([@program.id]) : GoogleCalendarSync.withdraw(@program.id)
+  end
 
   def connection_error(calendar_id, confirmed)
     return 'unavailable' unless GoogleCalendarConnection.configured?
