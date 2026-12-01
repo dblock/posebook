@@ -28,7 +28,9 @@ li
 ETag
 ETags
 revalidate
+revalidated
 revalidates
+revalidation
 api
 gl
 geocoding

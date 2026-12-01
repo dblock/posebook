@@ -3,26 +3,20 @@
 module Api
   module Presenters
     # A CursorPage of resources embedded under one relation, with first, next, and prev links instead of page numbers.
+    # Links repeat the request path, so one page presenter serves nested collections such as a program's participants.
     class Page < Base
-      class << self
-        attr_reader :path
-
-        def items(presenter, as:, path:)
-          @path = path
-          collection :records, as:, embedded: true, decorator: presenter, documentation: { desc: as.to_s.humanize }
-        end
+      def self.items(presenter, as:)
+        collection :records, as:, embedded: true, decorator: presenter, documentation: { desc: as.to_s.humanize }
       end
 
-      link(:self) { |opts| api_url(opts, self.class.path, cursor: represented.cursor) }
-      link(:first) { |opts| api_url(opts, self.class.path) }
-      link(:next) { |opts| page_link(opts, represented.next_cursor) }
-      link(:prev) { |opts| page_link(opts, represented.previous_cursor) }
+      link(:self) { |opts| page_url(opts, represented.cursor) }
+      link(:first) { |opts| page_url(opts, nil) }
+      link(:next) { |opts| page_url(opts, represented.next_cursor) if represented.next_cursor }
+      link(:prev) { |opts| page_url(opts, represented.previous_cursor) if represented.previous_cursor }
 
       private
 
-      def page_link(opts, cursor)
-        api_url(opts, self.class.path, cursor:) if cursor
-      end
+      def page_url(opts, cursor) = api_url(opts, opts[:env]['PATH_INFO'], cursor:)
     end
   end
 end

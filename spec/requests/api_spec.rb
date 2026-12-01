@@ -161,12 +161,54 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  describe 'participants' do
+    let(:membership) do
+      model = create_user(name: 'Api Model', display_name: 'Model', phone: '+12125550123', gender: 'female')
+      grant_participant_access(program, model).tap { it.update!(notes: 'Prefers mornings') }
+    end
+
+    before { membership }
+
+    it 'lists participants of a managed program and links each to their contact details' do
+      participants = client.programs._embedded.programs.first._links.participants._resource
+      expect(participants._links.self._url).to eq("http://www.example.com/api/programs/#{program.id}/participants")
+      expect(participants._embedded.participants.size).to eq(1)
+      participant = participants._embedded.participants.first
+      expect(participant.to_h.slice('notes', 'user_id'))
+        .to eq('notes' => 'Prefers mornings', 'user_id' => membership.user_id.to_s)
+      expect(participant._links.program._url).to eq("http://www.example.com/api/programs/#{program.id}")
+      person = participant._links.person._resource
+      expect(person.to_h.slice('name', 'email', 'phone', 'gender', 'active'))
+        .to eq('name' => 'Api Model', 'email' => membership.user.email, 'phone' => '+12125550123', 'gender' => 'female',
+               'active' => true)
+      expect(person.to_h.keys).not_to include('roles', 'pending_email', 'password_digest', 'booking_reminders_enabled')
+    end
+
+    it 'finds participants by program slug and hides people and programs outside the managed scope' do
+      expect(api_get("/programs/#{program.slug}/participants/#{membership.id}")['notes']).to eq('Prefers mornings')
+      [create_user(name: 'Api Stranger'), coordinator].each do |user|
+        api_get("/people/#{user.id}")
+        expect(response).to have_http_status(:not_found)
+      end
+      api_get("/programs/#{create_program.id}/participants")
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'shows an Instagram handle only when the person allows tagging' do
+      membership.user.update!(instagram_handle: 'api_model', instagram_tagging_allowed: true)
+      expect(api_get("/people/#{membership.user_id}")['instagram_handle']).to eq('api_model')
+      membership.user.update!(instagram_tagging_allowed: false)
+      expect(api_get("/people/#{membership.user_id}")).not_to have_key('instagram_handle')
+    end
+  end
+
   it 'publishes OpenAPI documentation without a token' do
     get '/api/docs'
     expect(response).to have_http_status(:ok)
     expect(json['basePath']).to eq('/api')
     expect(json['paths'].keys).to contain_exactly('/', '/user', '/programs', '/programs/{id}', '/venues',
-                                                  '/venues/{id}')
+                                                  '/venues/{id}', '/programs/{program_id}/participants',
+                                                  '/programs/{program_id}/participants/{id}', '/people/{id}')
     expect(json['definitions'].keys).to include('Api_Presenters_ProgramsPresenter', 'Api_Presenters_ProgramPresenter')
     pay = json.dig('definitions', 'Api_Presenters_ProgramPresenter', 'properties', 'pay')
     expect(pay['description']).to eq('Pay, as a decimal string.')

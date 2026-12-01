@@ -20,20 +20,23 @@ Request a version with the `application/vnd.posebook-v1+json` media type in `Acc
 
 ## Resources
 
-| Resource | Path                 | Contents                                                                    |
-| ---      | ---                  | ---                                                                         |
-| Root     | `/api`               | Links to every resource, including templated `program` and `venue` links.   |
-| User     | `/api/user`          | The token's account.                                                        |
-| Programs | `/api/programs`      | Programs the account manages, by name, embedded under `_embedded.programs`. |
-| Program  | `/api/programs/{id}` | One managed program, by ID or slug, including pay and private instructions. |
-| Venues   | `/api/venues`        | Venues the account coordinates or whose programs it manages, by name.       |
-| Venue    | `/api/venues/{id}`   | One of those venues, by ID or slug.                                         |
+| Resource     | Path                                   | Contents                                                                             |
+| ---          | ---                                    | ---                                                                                  |
+| Root         | `/api`                                 | Links to every resource, including templated `program`, `venue`, and `person` links. |
+| User         | `/api/user`                            | The token's account.                                                                 |
+| Programs     | `/api/programs`                        | Programs the account manages, by name, embedded under `_embedded.programs`.          |
+| Program      | `/api/programs/{id}`                   | One managed program, by ID or slug, including pay and private instructions.          |
+| Venues       | `/api/venues`                          | Venues the account coordinates or whose programs it manages, by name.                |
+| Venue        | `/api/venues/{id}`                     | One of those venues, by ID or slug.                                                  |
+| Participants | `/api/programs/{id}/participants`      | A managed program's participants, oldest first, with private coordinator notes.      |
+| Participant  | `/api/programs/{id}/participants/{id}` | One participant's membership, linked to their `person`.                              |
+| Person       | `/api/people/{id}`                     | A participant's name, email, phone, gender, and account status.                      |
 
-IDs and decimal amounts are strings, times are ISO 8601, and references to other records are `*_id` fields. Collections are cursor pages with `first`, `next`, and `prev` links; follow them rather than reading the `cursor` parameter. Programs the account does not manage and venues outside that list are `404`, as are unknown paths. Errors are JSON objects with an `error` sentence, such as `{"error": "Not found."}`.
+IDs and decimal amounts are strings, times are ISO 8601, and references to other records are `*_id` fields. Collections are cursor pages with `first`, `next`, and `prev` links; follow them rather than reading the `cursor` parameter. Programs the account does not manage, venues outside that list, and people who do not participate in its programs are `404`, as are unknown paths. Errors are JSON objects with an `error` sentence, such as `{"error": "Not found."}`.
 
 ## Caching
 
-Successful responses carry an `ETag` and `Cache-Control: max-age=0, private, must-revalidate`. Send the `ETag` back in `If-None-Match` to get `304 Not Modified` when nothing changed.
+Successful responses carry an `ETag` and `Cache-Control: max-age=0, private, must-revalidate`. Send the `ETag` back in `If-None-Match` to get `304 Not Modified` when nothing changed. People are separate resources rather than embedded in rosters, so a client caches each person once and revalidates it cheaply.
 
 ## Documentation
 

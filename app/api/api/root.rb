@@ -33,6 +33,8 @@ module Api
     mount Api::Endpoints::UserEndpoint
     mount Api::Endpoints::ProgramsEndpoint
     mount Api::Endpoints::VenuesEndpoint
+    mount Api::Endpoints::ParticipantsEndpoint
+    mount Api::Endpoints::PeopleEndpoint
 
     add_swagger_documentation(
       mount_path: '/docs',

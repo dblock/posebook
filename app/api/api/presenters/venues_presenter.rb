@@ -4,7 +4,7 @@ module Api
   module Presenters
     # A cursor page of venues the token's user coordinates or hosts programs the user manages.
     class VenuesPresenter < Page
-      items VenuePresenter, as: :venues, path: '/venues'
+      items VenuePresenter, as: :venues
     end
   end
 end

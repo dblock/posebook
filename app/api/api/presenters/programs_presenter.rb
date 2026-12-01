@@ -3,7 +3,7 @@
 module Api
   module Presenters
     class ProgramsPresenter < Page
-      items ProgramPresenter, as: :programs, path: '/programs'
+      items ProgramPresenter, as: :programs
     end
   end
 end
