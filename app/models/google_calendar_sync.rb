@@ -29,14 +29,15 @@ class GoogleCalendarSync
   end
 
   def deliver(token)
-    connection = GoogleCalendarConnection.with_calendar_access.where(program_id: program_id).first
+    connection = calendar_connection
     return finish(token) unless connection
-    return retry_later(token, 'organizer access required') unless connection.authorized?
+    return fail_delivery(token, 'organizer access required') unless connection.authorized?
 
     connection.sync_calendar? ? synchronize(connection, token) : remove(connection, token)
+    SystemEvent.info('google_calendar_recovered', program_id: program_id) if attempts.positive?
   rescue StandardError => e
     # Provider errors may contain contacts or tokens; persist only a safe classification.
-    retry_later(token, e.class.name)
+    fail_delivery(token, e.class.name)
   end
 
   def event_id
@@ -48,6 +49,16 @@ class GoogleCalendarSync
   end
 
   private
+
+  def calendar_connection
+    GoogleCalendarConnection.with_calendar_access.where(program_id: program_id).first
+  end
+
+  # Records an event on the first failure only, so retries do not flood the log.
+  def fail_delivery(token, classification)
+    SystemEvent.error('google_calendar_failed', program_id: program_id, message: classification) if attempts.zero?
+    retry_later(token, classification)
+  end
 
   def synchronize(connection, token)
     return deliver_event(connection, token) unless booking.status == 'canceled'

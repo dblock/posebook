@@ -5,3 +5,6 @@ en:
     google_contact_check_failed: The daily Google Contacts check could not reach a program's Google account.
     google_contact_cleanup_finished: Removed a program's contacts and labels from a Google account.
     google_contact_cleanup_expired: Gave up removing a program's contacts from a Google account after a week.
+    google_calendar_failed: A Google Calendar event failed to sync and will be retried.
+    google_calendar_recovered: A Google Calendar event synced after earlier failures.
+    job_failed: A background job failed.

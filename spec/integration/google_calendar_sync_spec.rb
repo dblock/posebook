@@ -209,6 +209,25 @@ RSpec.describe GoogleCalendarSync, :aggregate_failures, :database do
     described_class.process_next
     expect(pending.reload.due_at).to be_nil
     expect(pending.attempts).to eq(0)
+  ensure
+    SystemEvent.where(program_id: program.id).delete_all
+  end
+
+  it 'records the first failure and the recovery of an event as system events' do
+    booking = book
+    allow(api).to receive(:insert_event).and_raise(Google::Apis::ServerError.new("Private #{participant.email}"))
+    described_class.process_next
+    travel 2.minutes
+    described_class.process_next
+    expect(described_class.find(booking.id).attempts).to eq(2)
+    events = SystemEvent.where(program_id: program.id)
+    expect(events.pluck(:level, :kind, :message)).to eq([['error', 'google_calendar_failed', Google::Apis::ServerError.name]])
+    allow(api).to receive(:insert_event)
+    travel 5.minutes
+    described_class.process_next
+    expect(events.where(kind: 'google_calendar_recovered').count).to eq(1)
+  ensure
+    SystemEvent.where(program_id: program.id).delete_all
   end
 
   it 'preserves a newer queued revision when a booking changes during a Google request' do

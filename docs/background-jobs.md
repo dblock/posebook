@@ -70,7 +70,7 @@ At 30 days, maintenance removes only records still marked Draft without profile-
 
 ## Monitor and Recover
 
-Worker logs contain queue-entry IDs, attempt counts, and safe error classifications, not arguments or exception messages. Active Job, Action Mailer, and Delayed Job's default payload/error logging is disabled. Failed entries retain their payload for controlled retry but store only the exception class in `last_error`.
+Worker logs contain queue-entry IDs, attempt counts, and safe error classifications, not arguments or exception messages. Active Job, Action Mailer, and Delayed Job's default payload/error logging is disabled. Failed entries retain their payload for controlled retry but store only the exception class in `last_error`. A job's first failure also records a `job_failed` system event with the job and exception class names, shown to system admins under **Admin**, **Events**; the same job and exception class is recorded at most once an hour, so a recurring job that keeps failing does not flood the log.
 
 Inspect counts without printing payloads:
 
