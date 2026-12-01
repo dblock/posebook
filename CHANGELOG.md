@@ -188,4 +188,5 @@
 - [#205](https://github.com/dblock/posebook/pull/205): Add a Sync Calendar option to Google Calendar connections that cancels upcoming events when turned off and restores them when turned back on - [@dblock](https://github.com/dblock).
 - [#206](https://github.com/dblock/posebook/pull/206): Add a Sync Contacts option to Google Calendar connections that adds program coordinators and models to the connecting organizer's Google Contacts with per-program labels - [@dblock](https://github.com/dblock).
 - [#208](https://github.com/dblock/posebook/pull/208): Update Google Contacts when people join programs, change coordinator roles, profiles, or photos, or are deactivated, and rename labels with programs - [@dblock](https://github.com/dblock).
+- [#209](https://github.com/dblock/posebook/pull/209): Remove Google contacts after disconnecting, turning contacts off, or connecting a different account, and restore contacts and labels deleted in Google daily - [@dblock](https://github.com/dblock).
 - Your contribution here.

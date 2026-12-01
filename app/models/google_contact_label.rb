@@ -42,6 +42,27 @@ class GoogleContactLabel
     create_group(service, title)
   end
 
+  # A label deleted in Google is created again on the next contact update, and its contacts are added back.
+  def verify(service)
+    return unless resource_name
+
+    service.get_contact_group(resource_name)
+  rescue Google::Apis::ClientError => e
+    raise unless e.status_code == 404
+
+    GoogleContact.where(label_ids: id).pull(label_ids: id)
+    set(resource_name: nil)
+  end
+
+  def remove(service)
+    service.delete_contact_group(resource_name) if resource_name
+    delete
+  rescue Google::Apis::ClientError => e
+    raise unless e.status_code == 404
+
+    delete
+  end
+
   private
 
   def rename(service, title)

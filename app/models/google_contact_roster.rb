@@ -18,8 +18,9 @@ class GoogleContactRoster
                                              .includes(:program, :connected_by).to_a
   end
 
+  # A cleanup's credentials can remove contacts after the account's last connection is gone.
   def credentials
-    connections.find(&:authorized?)
+    connections.find(&:authorized?) || GoogleContactCleanup.where(google_account_id: @google_account_id).first
   end
 
   # Pairs of program and label kind for each authorized connection that syncs contacts.

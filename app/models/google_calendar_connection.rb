@@ -3,11 +3,11 @@
 class GoogleCalendarConnection
   include Mongoid::Document
   include Mongoid::Timestamps
+  include GoogleRefreshToken
 
   belongs_to :program, inverse_of: nil
   belongs_to :connected_by, class_name: 'User', inverse_of: nil
   field :calendar_id, type: String
-  field :encrypted_refresh_token, type: String
   field :enabled, type: Mongoid::Boolean, default: true
   field :sync_calendar, type: Mongoid::Boolean, default: true
   field :sync_contacts, type: Mongoid::Boolean, default: false
@@ -54,16 +54,8 @@ class GoogleCalendarConnection
     nil
   end
 
-  def refresh_token=(token)
-    self.encrypted_refresh_token = encryptor.encrypt_and_sign(token)
-  end
-
   def service
     self.class.service(authorization)
-  end
-
-  def people_service
-    self.class.people_service(authorization)
   end
 
   def calendar_access?
@@ -72,6 +64,10 @@ class GoogleCalendarConnection
 
   def contacts_access?
     enabled? && google_account_id.present? && granted_scopes.include?(CONTACTS_SCOPE)
+  end
+
+  def syncs_contacts_to?(account)
+    contacts_access? && sync_contacts? && google_account_id == account
   end
 
   def authorized?
@@ -95,17 +91,4 @@ class GoogleCalendarConnection
     end
   end
   private_class_method :configure
-
-  private
-
-  def authorization
-    self.class.credentials.tap do |auth|
-      auth.refresh_token = encryptor.decrypt_and_verify(encrypted_refresh_token)
-    end
-  end
-
-  def encryptor
-    key = Rails.application.key_generator.generate_key('google-calendar-refresh-token', 32)
-    ActiveSupport::MessageEncryptor.new(key, cipher: 'aes-256-gcm')
-  end
 end

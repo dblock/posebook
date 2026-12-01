@@ -15,13 +15,21 @@ class GoogleSyncOptionsUpdate
 
   # Returns a notice describing both options. Contacts stay as they are until Google grants permission.
   def apply
-    sync_contacts = authorization_required? ? @connection.sync_contacts? : @sync_contacts
+    sync_contacts = contacts_choice
     contacts_changed = @connection.sync_contacts? != sync_contacts
-    @connection.update!(sync_calendar: @sync_calendar, sync_contacts: sync_contacts)
+    GoogleContactCleanup.retire(@connection) do
+      @connection.update!(sync_calendar: @sync_calendar, sync_contacts: sync_contacts)
+    end
     program_id = @connection.program_id
     @sync_calendar ? GoogleCalendarSync.reconcile([program_id]) : GoogleCalendarSync.withdraw(program_id)
     GoogleContact.enqueue_program(@connection.program) if contacts_changed
     [I18n.t(@sync_calendar ? 'google_calendar.calendar_on' : 'google_calendar.calendar_off'),
      I18n.t(sync_contacts ? 'google_calendar.contacts_on' : 'google_calendar.contacts_off')].join(' ')
+  end
+
+  private
+
+  def contacts_choice
+    authorization_required? ? @connection.sync_contacts? : @sync_contacts
   end
 end

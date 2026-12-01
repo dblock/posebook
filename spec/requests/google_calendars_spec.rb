@@ -29,7 +29,7 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
 
   after do
     GoogleCalendarSync.where(program_id: program.id).delete_all
-    GoogleContact.where(google_account_id: 'synthetic-account').delete_all
+    clear_contacts('synthetic-account')
   end
 
   def authorize(contacts: '0')
@@ -54,6 +54,21 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
                                               granted_scopes: GoogleCalendarConnection::CALENDAR_SCOPES)
     connection.refresh_token = 'synthetic-refresh-token'
     track_record(connection.tap(&:save!))
+  end
+
+  # A connection whose contacts sync to the account, with one labeled contact to remove later.
+  def contacts_connection(account)
+    connection = response_connection
+    connection.update!(google_account_id: account, granted_scopes: [GoogleCalendarConnection::CONTACTS_SCOPE])
+    label = GoogleContactLabel.create!(google_account_id: account, program: program, kind: 'program')
+    GoogleContact.create!(google_account_id: account, user_id: create_user.id, label_ids: [label.id])
+    connection
+  end
+
+  def clear_contacts(account)
+    [GoogleContact, GoogleContactLabel, GoogleContactCleanup].each do |model|
+      model.where(google_account_id: account).delete_all
+    end
   end
 
   def response_booking
@@ -333,6 +348,27 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     delete program_google_calendar_path(program)
     expect(connection.reload).to have_attributes(enabled: false, encrypted_refresh_token: nil)
     expect(response).to redirect_to(program_google_calendar_path(program))
+  end
+
+  it 'keeps a copy of the credentials to remove contacts after disconnect' do
+    contacts_connection('old-account')
+    sign_in(organizer)
+    delete program_google_calendar_path(program)
+    expect(GoogleContactCleanup.find_by(google_account_id: 'old-account').encrypted_refresh_token).to be_present
+    expect(GoogleContact.find_by(google_account_id: 'old-account').due_at).to be_present
+  ensure
+    clear_contacts('old-account')
+  end
+
+  it 'removes contacts from the previous account when a different account connects' do
+    contacts_connection('old-account')
+    state = authorize
+    mock_exchange
+    get google_calendar_callback_path, params: { state: state, code: 'synthetic-code' }
+    expect(GoogleCalendarConnection.find_by(program_id: program.id).google_account_id).to eq('synthetic-account')
+    expect(GoogleContactCleanup.where(google_account_id: 'old-account')).to exist
+  ensure
+    clear_contacts('old-account')
   end
 
   it 'rejects expired authorization without contacting Google' do

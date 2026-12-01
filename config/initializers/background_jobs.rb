@@ -15,5 +15,6 @@ Rails.application.config.x.recurring_jobs = {
   GoogleCalendarSyncJob: 5.seconds,
   GoogleContactSyncJob: 5.seconds,
   GoogleCalendarReconcileJob: 5.minutes,
+  GoogleContactReconcileJob: 24.hours,
   GoogleCalendarRsvpPollJob: 12.hours
 }
