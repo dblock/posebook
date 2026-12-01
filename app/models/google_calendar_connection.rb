@@ -9,6 +9,7 @@ class GoogleCalendarConnection
   field :calendar_id, type: String
   field :encrypted_refresh_token, type: String
   field :enabled, type: Mongoid::Boolean, default: true
+  field :sync_calendar, type: Mongoid::Boolean, default: true
   index({ program_id: 1 }, unique: true)
   validates :calendar_id, presence: true
   validates :encrypted_refresh_token, presence: true, if: :enabled?
@@ -16,6 +17,9 @@ class GoogleCalendarConnection
 
   SCOPES = %w[https://www.googleapis.com/auth/calendar.events
               https://www.googleapis.com/auth/calendar.calendarlist.readonly].freeze
+
+  # Connections saved before the option existed have no field and keep synchronizing.
+  scope :syncing_calendar, -> { where(enabled: true, :sync_calendar.ne => false) }
 
   def self.configured?
     %w[GOOGLE_CALENDAR_CLIENT_ID GOOGLE_CALENDAR_CLIENT_SECRET GOOGLE_CALENDAR_REDIRECT_URI]

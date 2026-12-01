@@ -56,4 +56,6 @@ Google RSVP is independent of Posebook attendance confirmation: accepting does n
 
 The program's Google Calendar page shows the count of changes awaiting synchronization. Reconnect when authorization fails; confirm the worker is running if that count does not drain. A revoked or inactive connecting organizer cannot continue synchronizing private data; an authorized organizer must reconnect.
 
+To pause synchronization without disconnecting, clear **Sync Calendar** on the program's Google Calendar page and select **Save Sync Options**. Posebook stops queuing bookings and checking responses, and cancels upcoming synchronized events, which sends cancellations to their guests; past events stay unchanged. Selecting **Sync Calendar** again queues upcoming bookings and restores their events on the original event IDs, sending new invitations.
+
 Disconnecting stops synchronization and clears the stored credential, but leaves previously created Google events and invitations intact. Remove old events manually before changing the destination calendar. Do not manually delete or edit Posebook-managed events: subsequent updates may overwrite edits, and a deleted event may require manual recovery. No production connection or real invitations are sent by automated tests.

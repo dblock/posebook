@@ -106,13 +106,15 @@ RSpec.describe GoogleCalendarRsvp, :aggregate_failures, :database do
     expect(api).to have_received(:get_event).twice
   end
 
-  it 'skips bookings not yet synchronized, disabled connections, and connecting organizers without access' do
+  it 'skips bookings not yet sent, disabled or paused connections, and organizers without access' do
     sync.set(fingerprint: nil)
     refresh
     sync.set(fingerprint: sync.payload_fingerprint(connection))
     connection.update!(enabled: false)
     refresh
-    connection.update!(enabled: true)
+    connection.update!(enabled: true, sync_calendar: false)
+    refresh
+    connection.update!(sync_calendar: true)
     organizer.update!(active: false)
     refresh
     organizer.update!(active: true)

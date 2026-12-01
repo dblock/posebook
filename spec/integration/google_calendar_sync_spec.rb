@@ -279,6 +279,57 @@ RSpec.describe GoogleCalendarSync, :aggregate_failures, :database do
     expect(described_class.find(booking.id).due_at).to be_nil
   end
 
+  it 'cancels upcoming events and stops queuing bookings when calendar sync is turned off' do
+    booking = book
+    described_class.process_next
+    connection.update!(sync_calendar: false)
+    described_class.withdraw(program.id)
+    described_class.process_next
+    expect(api).to have_received(:delete_event).with(connection.calendar_id, "posebook#{booking.id}",
+                                                     send_updates: 'all')
+    expect(described_class.find(booking.id)).to have_attributes(fingerprint: nil, due_at: nil)
+    described_class.reconcile
+    described_class.enqueue(booking.reload)
+    expect(described_class.find(booking.id).due_at).to be_nil
+    expect(api).to have_received(:insert_event).once
+  end
+
+  it 'keeps synchronizing connections saved before the calendar sync option existed' do
+    connection.unset(:sync_calendar)
+    booking = book
+    expect(described_class.find(booking.id).due_at).to be_present
+    described_class.process_next
+    expect(api).to have_received(:insert_event).once
+  end
+
+  it 'leaves past events in place when calendar sync is turned off' do
+    booking = book
+    described_class.process_next
+    travel_to(Time.utc(2026, 11, 25, 15))
+    connection.update!(sync_calendar: false)
+    described_class.withdraw(program.id)
+    expect(described_class.find(booking.id).due_at).to be_nil
+    described_class.find(booking.id).set(due_at: Time.current)
+    described_class.process_next
+    expect(api).not_to have_received(:delete_event)
+    expect(described_class.find(booking.id)).to have_attributes(due_at: nil, fingerprint: be_present)
+  end
+
+  it 'restores canceled events on the same event ID when calendar sync is turned back on' do
+    booking = book
+    described_class.process_next
+    connection.update!(sync_calendar: false)
+    described_class.withdraw(program.id)
+    described_class.process_next
+    connection.update!(sync_calendar: true)
+    allow(api).to receive(:insert_event).and_raise(Google::Apis::ClientError.new('Conflict', status_code: 409))
+    described_class.reconcile([program.id])
+    described_class.process_next
+    expect(api).to have_received(:update_event).with(connection.calendar_id, "posebook#{booking.id}",
+                                                     having_attributes(status: 'confirmed'), send_updates: 'all')
+    expect(described_class.find(booking.id).fingerprint).to be_present
+  end
+
   it 'allows only one worker to claim a queued booking' do
     book
     results = 2.times.map { Thread.new { described_class.process_next } }.map(&:value)

@@ -221,6 +221,38 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     expect(response).to have_http_status(:not_found)
   end
 
+  it 'lets managers turn calendar sync off and back on' do
+    connection, booking, sync = response_snapshot
+    sync.set(due_at: nil)
+    sign_in(organizer)
+    get program_google_calendar_path(program)
+    expect(response.parsed_body.at_css('[name="google_calendar[sync_calendar]"][type="checkbox"]')['checked'])
+      .to be_present
+    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '0' } }
+    expect(flash[:notice]).to include('Calendar sync turned off')
+    expect(connection.reload.sync_calendar).to be(false)
+    expect(sync.reload.due_at).to be_present
+    sync.set(due_at: nil, fingerprint: nil)
+    get program_google_calendar_path(program)
+    expect(response.parsed_body.at_css('[name="google_calendar[sync_calendar]"][type="checkbox"]')['checked']).to be_nil
+    expect(response.parsed_body.at_css('.google-calendar-rsvp')).to be_nil
+    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '1' } }
+    expect(connection.reload.sync_calendar).to be(true)
+    expect(GoogleCalendarSync.find(booking.id).due_at).to be_present
+  end
+
+  it 'restricts sync options to managers of a connected program' do
+    connection = response_connection
+    sign_in(create_user)
+    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '0' } }
+    expect(response).to have_http_status(:not_found)
+    connection.update!(enabled: false)
+    sign_in(organizer)
+    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '0' } }
+    expect(flash[:alert]).to eq('Connect a Google Calendar first.')
+    expect(connection.reload.sync_calendar).to be(true)
+  end
+
   it 'clears stored credentials on disconnect without deleting external events' do
     connection = GoogleCalendarConnection.new(program: program, connected_by: organizer, calendar_id: calendar_id)
     connection.refresh_token = 'synthetic-refresh-token'

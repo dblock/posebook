@@ -3,6 +3,7 @@
 class GoogleCalendarSync
   include Mongoid::Document
   include Mongoid::Timestamps
+  include GoogleCalendarQueue
 
   belongs_to :program, inverse_of: nil
   belongs_to :booking, inverse_of: nil
@@ -22,7 +23,7 @@ class GoogleCalendarSync
   index({ program_id: 1 })
 
   def self.enqueue(booking, session: nil)
-    return unless GoogleCalendarConnection.exists?(program_id: booking.program_id, enabled: true)
+    return unless GoogleCalendarConnection.syncing_calendar.exists?(program_id: booking.program_id)
 
     root = booking
     root = root.previous_booking while root.previous_booking_id
@@ -33,12 +34,6 @@ class GoogleCalendarSync
         '$setOnInsert' => { synced_revision: 0, attempts: 0,
                             created_at: Time.current } }, upsert: true, session: session
     )
-  end
-
-  def self.reconcile
-    ids = GoogleCalendarConnection.where(enabled: true).distinct(:program_id)
-    bookings = Booking.upcoming.where(:program_id.in => ids)
-    bookings.each { |booking| enqueue(booking) }
   end
 
   def self.process_next
@@ -61,7 +56,7 @@ class GoogleCalendarSync
     return finish(token) unless connection
     return retry_later(token, 'organizer access required') unless connection.authorized?
 
-    synchronize(connection, token)
+    connection.sync_calendar? ? synchronize(connection, token) : remove(connection, token)
   rescue StandardError => e
     # Provider errors may contain contacts or tokens; persist only a safe classification.
     retry_later(token, e.class.name)
