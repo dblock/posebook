@@ -7,17 +7,9 @@ RSpec.describe GoogleContactCleanup, :aggregate_failures, :database do
 
   include_context 'with Google Contacts'
 
-  let!(:connection) { connect }
+  let!(:connection) { sync_program }
 
-  before do
-    GoogleContact.enqueue_program(program)
-    drain
-  end
-
-  after do
-    described_class.where(google_account_id: account).delete_all
-    SystemEvent.where(program_id: program.id).delete_all
-  end
+  after { described_class.where(google_account_id: account).delete_all }
 
   def cleanup = described_class.where(google_account_id: account).first
 

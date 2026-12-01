@@ -5,11 +5,7 @@ require 'rails_helper'
 RSpec.describe GoogleContactReconcileJob, :aggregate_failures, :database do
   include_context 'with Google Contacts'
 
-  before do
-    connect
-    GoogleContact.enqueue_program(program)
-    drain
-  end
+  before { sync_program }
 
   def label = google.groups.find { |_, group| group[:name] == "Posebook: #{program.name}" }
 
