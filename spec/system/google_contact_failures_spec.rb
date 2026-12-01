@@ -15,8 +15,6 @@ RSpec.describe 'Google Contacts sync failures', :aggregate_failures, :database, 
     sign_in_through_browser(organizer)
   end
 
-  after { SystemEvent.where(user_id: participant.id).delete_all }
-
   it 'shows failing contacts to coordinators and failure events to system admins at every viewport' do
     each_viewport do |viewport|
       visit program_participants_path(program)

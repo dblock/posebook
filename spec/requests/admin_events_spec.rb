@@ -11,8 +11,6 @@ RSpec.describe 'Administrator system events', :aggregate_failures, :database, ty
   end
   let!(:cleanup) { SystemEvent.info('google_contact_cleanup_finished', program: program) }
 
-  after { SystemEvent.in(id: [failure.id, cleanup.id]).delete_all }
-
   def event_row(event) = response.parsed_body.at_css("tr[data-event='#{event.id}']")
 
   it 'requires an active system administrator' do

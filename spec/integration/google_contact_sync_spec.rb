@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require 'rails_helper'
-require 'vips'
 
 RSpec.describe GoogleContact, :aggregate_failures, :database do
   include_context 'with Google Contacts'
@@ -11,9 +10,7 @@ RSpec.describe GoogleContact, :aggregate_failures, :database do
     venue_coordinator = create_user(name: 'Venue Coordinator')
     grant_coordinator_access(program, coordinator)
     grant_venue_access(program.venue, venue_coordinator)
-    connect
-    described_class.enqueue_program(program)
-    drain
+    sync_program
     expect(google.contacts.size).to eq(3)
     expect(google.contact_named('Connecting Organizer')).to be_nil
     expect(google.members("Posebook: #{program.name}").size).to eq(3)
@@ -23,9 +20,7 @@ RSpec.describe GoogleContact, :aggregate_failures, :database do
 
   it 'copies profile details but never private notes or program display name overrides' do
     program.memberships.find_by(user_id: participant.id).update!(notes: 'Private note', display_name_override: 'Ave')
-    connect
-    described_class.enqueue_program(program)
-    drain
+    sync_program
     expect(person(participant).to_json).not_to include('Private note', 'Ave"')
     expect(person(participant)).to have_attributes(
       nicknames: [have_attributes(value: 'Avery')], phone_numbers: [have_attributes(value: '+12025550123')],
@@ -36,9 +31,7 @@ RSpec.describe GoogleContact, :aggregate_failures, :database do
   end
 
   it 'updates owned fields with a fresh etag and skips unchanged profiles' do
-    connect
-    described_class.enqueue_program(program)
-    drain
+    sync_program
     participant.update!(phone: '+12025550199')
     described_class.enqueue(account, participant.id)
     drain
@@ -48,20 +41,6 @@ RSpec.describe GoogleContact, :aggregate_failures, :database do
     drain
     expect(google.calls.count(:update_person_contact)).to eq(1)
     expect(google.calls.count(:create_person_contact)).to eq(1)
-  end
-
-  it 'uploads the first default photo as JPEG and removes it when the photo goes away' do
-    connect
-    photo = add_photo(participant)
-    described_class.enqueue_program(program)
-    drain
-    bytes = google.contacts.fetch(contact(participant).resource_name).photo
-    expect(bytes.b).to start_with("\xFF\xD8".b)
-    expect(contact(participant).photo_id).to eq(photo.id)
-    photo.remove(participant.reload)
-    described_class.enqueue(account, participant.id)
-    drain
-    expect(google.contacts.fetch(contact(participant).resource_name).photo).to be_nil
   end
 
   it 'removes a label when someone leaves a program and deletes the contact once no labels remain' do
@@ -86,9 +65,7 @@ RSpec.describe GoogleContact, :aggregate_failures, :database do
   it 'deletes contacts of deactivated people and when contacts sync turns off' do
     second = create_user(name: 'Second Model')
     grant_participant_access(program, second)
-    connection = connect
-    described_class.enqueue_program(program)
-    drain
+    connection = sync_program
     participant.deactivate
     described_class.enqueue(account, participant.id)
     drain
@@ -100,9 +77,7 @@ RSpec.describe GoogleContact, :aggregate_failures, :database do
   end
 
   it 'recreates contacts and labels deleted in Google and follows program renames' do
-    connect
-    described_class.enqueue_program(program)
-    drain
+    sync_program
     google.contacts.clear
     google.groups.clear
     participant.update!(display_name: 'Ave')
@@ -116,18 +91,6 @@ RSpec.describe GoogleContact, :aggregate_failures, :database do
     drain
     expect(google.groups.values.pluck(:name)).to include("Posebook: #{program.name}")
     expect(google.calls.count(:update_contact_group)).to eq(1)
-  end
-
-  it 'holds contacts without writing while the connecting coordinator lacks access' do
-    connect
-    described_class.enqueue_program(program)
-    drain
-    calls = google.calls.size
-    program.memberships.find_by(user_id: organizer.id).pull(roles: 'program_coordinator')
-    described_class.enqueue(account, participant.id)
-    drain
-    expect(contact(participant)).to have_attributes(last_error: 'organizer access required', attempts: 1)
-    expect(google.calls.size).to eq(calls)
   end
 
   it 'records only error classes and retries with backoff' do

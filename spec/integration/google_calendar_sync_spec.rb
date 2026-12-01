@@ -209,8 +209,6 @@ RSpec.describe GoogleCalendarSync, :aggregate_failures, :database do
     described_class.process_next
     expect(pending.reload.due_at).to be_nil
     expect(pending.attempts).to eq(0)
-  ensure
-    SystemEvent.where(program_id: program.id).delete_all
   end
 
   it 'records the first failure and the recovery of an event as system events' do
@@ -226,8 +224,6 @@ RSpec.describe GoogleCalendarSync, :aggregate_failures, :database do
     travel 5.minutes
     described_class.process_next
     expect(events.where(kind: 'google_calendar_recovered').count).to eq(1)
-  ensure
-    SystemEvent.where(program_id: program.id).delete_all
   end
 
   it 'preserves a newer queued revision when a booking changes during a Google request' do

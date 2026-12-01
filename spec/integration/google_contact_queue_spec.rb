@@ -5,11 +5,7 @@ require 'rails_helper'
 RSpec.describe GoogleContactQueue, :aggregate_failures, :database do
   include_context 'with Google Contacts'
 
-  before do
-    connect
-    GoogleContact.enqueue_program(program)
-    drain
-  end
+  before { sync_program }
 
   def coordinators_label = google.members("Posebook: #{program.reload.name} Coordinators")
 
@@ -37,10 +33,11 @@ RSpec.describe GoogleContactQueue, :aggregate_failures, :database do
     expect(google.contact_named('Avery Model')).to be_present
   end
 
-  it 'updates photos when they are added, hidden, or removed' do
+  it 'uploads photos as JPEG when they are added and removes them when hidden or removed' do
     photo = add_photo(participant)
     drain
     expect(contact(participant).photo_id).to eq(photo.id)
+    expect(google.contacts.fetch(contact(participant).resource_name).photo.b).to start_with("\xFF\xD8".b)
     photo.change_visibility(participant.reload, false)
     drain
     expect(contact(participant).photo_id).to be_nil
@@ -50,6 +47,7 @@ RSpec.describe GoogleContactQueue, :aggregate_failures, :database do
     photo.remove(participant.reload)
     drain
     expect(contact(participant).photo_id).to be_nil
+    expect(google.contacts.fetch(contact(participant).resource_name).photo).to be_nil
   end
 
   it 'follows program and venue coordinator roles' do
@@ -78,8 +76,11 @@ RSpec.describe GoogleContactQueue, :aggregate_failures, :database do
     membership = ProgramMembership.find_by(program_id: program.id, user_id: organizer.id)
     membership.revoke_coordinator_access
     participant.update!(phone: '+12025550177')
+    calls = google.calls.size
     drain
-    expect(contact(participant)).to have_attributes(last_error: 'organizer access required', due_at: be_present)
+    expect(contact(participant)).to have_attributes(last_error: 'organizer access required', attempts: 1,
+                                                    due_at: be_present)
+    expect(google.calls.size).to eq(calls)
     expect(person(participant).phone_numbers.first.value).to eq('+12025550123')
     grant_coordinator_access(program, organizer)
     drain

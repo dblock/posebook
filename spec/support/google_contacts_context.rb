@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'vips'
+
 RSpec.shared_context 'with Google Contacts' do
   let(:account) { "account-#{SecureRandom.hex(4)}" }
   let(:google) { FakePeopleService.new }
@@ -28,6 +30,13 @@ RSpec.shared_context 'with Google Contacts' do
                                           granted_scopes: GoogleCalendarConnection::SCOPES)
     record.refresh_token = 'synthetic-refresh-token'
     track_record(record.tap(&:save!))
+  end
+
+  def sync_program(target = program, **)
+    connect(target, **).tap do
+      GoogleContact.enqueue_program(target)
+      drain
+    end
   end
 
   def drain

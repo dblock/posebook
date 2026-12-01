@@ -18,8 +18,6 @@ RSpec.describe 'Google Contacts sync failures', :aggregate_failures, :database, 
     sign_in(organizer)
   end
 
-  after { SystemEvent.in(user_id: GoogleContact.where(google_account_id: account).distinct(:user_id)).delete_all }
-
   def badge(user) = response.parsed_body.at_css("[data-contact-sync-failure='#{user.id}']")
 
   it 'records one error event per failing contact and shows the failures to coordinators' do
@@ -42,7 +40,7 @@ RSpec.describe 'Google Contacts sync failures', :aggregate_failures, :database, 
   it 'records recovery and clears the failure once the contact syncs' do
     GoogleContact.where(google_account_id: account).set(due_at: Time.current)
     drain
-    expect(SystemEvent.where(kind: 'google_contact_recovered').count).to be_positive
+    expect(SystemEvent.where(kind: 'google_contact_recovered', user_id: participant.id)).to exist
     get program_participants_path(program)
     expect(badge(participant)).to be_nil
     get program_google_calendar_path(program)
