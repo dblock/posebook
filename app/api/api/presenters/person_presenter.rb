@@ -20,6 +20,7 @@ module Api
       field :updated_at, 'Last updated.'
 
       link(:self) { |opts| api_url(opts, "/people/#{represented.id}") }
+      link(:photos) { |opts| api_url(opts, "/people/#{represented.id}/photos") }
       link(:alternate) { |opts| web_link(opts, "/participants/#{represented.id}") }
     end
   end

@@ -36,6 +36,7 @@ module Api
       link(:self) { |opts| api_url(opts, "/programs/#{represented.id}") }
       link(:venue) { |opts| api_url(opts, "/venues/#{represented.venue_id}") }
       link(:participants) { |opts| api_url(opts, "/programs/#{represented.id}/participants") }
+      link(:photos) { |opts| api_url(opts, "/programs/#{represented.id}/photos") }
       link(:bookings) { |opts| api_url(opts, "/programs/#{represented.id}/bookings") }
       link(:alternate) { |opts| web_link(opts, "/programs/#{represented.slug}") }
     end

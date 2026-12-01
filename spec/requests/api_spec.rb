@@ -250,6 +250,45 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
     end
   end
 
+  describe 'photos' do
+    let(:photos) { [true, false].map { |shown| track_record(program.photos.create!(public: shown)) } }
+
+    def photo_ids(page) = page['_embedded']['photos'].pluck('id')
+
+    it 'lists program photos with image and thumbnail links' do
+      shown, hidden = photos
+      page = api_get(URI(api_get("/programs/#{program.id}")['_links']['photos']['href']).path.delete_prefix('/api'))
+      expect(photo_ids(page)).to eq([shown, hidden].map { it.id.to_s })
+      photo = page['_embedded']['photos'].last
+      expect(photo.slice('public')).to eq('public' => false)
+      expect(photo.keys).not_to include('image_id', 'thumbnail_id')
+      expect(photo['_links'].transform_values { it['href'] }).to include(
+        'program' => "http://www.example.com/api/programs/#{program.id}",
+        'image' => "http://www.example.com/programs/#{program.id}/photos/#{hidden.id}",
+        'thumbnail' => "http://www.example.com/programs/#{program.id}/photos/#{hidden.id}?thumbnail=1"
+      )
+      expect(photo['_links']['image']['type']).to eq('image/webp')
+    end
+
+    it 'shows public venue photos to program managers and every profile photo of their participants' do
+      venue = program.venue
+      shown, hidden = [true, false].map { |value| track_record(venue.photos.create!(public: value)) }
+      expect(photo_ids(api_get("/venues/#{venue.id}/photos"))).to eq([shown.id.to_s])
+      api_get("/venues/#{venue.id}/photos/#{hidden.id}")
+      expect(response).to have_http_status(:not_found)
+      model = create_user(name: 'Photo Model')
+      grant_participant_access(program, model)
+      profile = [true, false].map { model.profile_photos.create!(public: it) }
+      page = api_get("/people/#{model.id}/photos")
+      expect(photo_ids(page)).to eq(profile.map { it.id.to_s })
+      expect(page['_links'].keys).to contain_exactly('self', 'first')
+      expect(api_get("/people/#{model.id}/photos/#{profile.last.id}")['_links']['image']['href'])
+        .to eq("http://www.example.com/participants/#{model.id}/photos/#{profile.last.id}")
+      api_get("/people/#{model.id}/photos/#{BSON::ObjectId.new}")
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   it 'publishes OpenAPI documentation without a token' do
     get '/api/docs'
     expect(response).to have_http_status(:ok)
@@ -258,7 +297,10 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
                                                   '/venues/{id}', '/programs/{program_id}/participants',
                                                   '/programs/{program_id}/participants/{id}', '/people/{id}',
                                                   '/programs/{program_id}/bookings',
-                                                  '/programs/{program_id}/bookings/{id}')
+                                                  '/programs/{program_id}/bookings/{id}',
+                                                  '/programs/{program_id}/photos', '/programs/{program_id}/photos/{id}',
+                                                  '/venues/{venue_id}/photos', '/venues/{venue_id}/photos/{id}',
+                                                  '/people/{person_id}/photos', '/people/{person_id}/photos/{id}')
     expect(json['definitions'].keys).to include('Api_Presenters_ProgramsPresenter', 'Api_Presenters_ProgramPresenter')
     pay = json.dig('definitions', 'Api_Presenters_ProgramPresenter', 'properties', 'pay')
     expect(pay['description']).to eq('Pay, as a decimal string.')

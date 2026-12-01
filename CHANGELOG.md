@@ -197,4 +197,5 @@
 - [#213](https://github.com/dblock/posebook/pull/213): Add venues to the API, linked from their programs - [@dblock](https://github.com/dblock).
 - [#215](https://github.com/dblock/posebook/pull/215): Add program participants and their contact details to the API - [@dblock](https://github.com/dblock).
 - [#216](https://github.com/dblock/posebook/pull/216): Add program bookings to the API, upcoming by default, with past and all filters and stable cursors - [@dblock](https://github.com/dblock).
+- [#217](https://github.com/dblock/posebook/pull/217): Add program, venue, and profile photo metadata to the API, linked to their images - [@dblock](https://github.com/dblock).
 - Your contribution here.

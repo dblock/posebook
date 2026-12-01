@@ -8,6 +8,13 @@ module Api
     class Page < Base
       QUERY = 'api.page.query'
 
+      # Every record on one page, for small embedded collections such as a person's photos.
+      Whole = ::Data.define(:records) do
+        def cursor = nil
+        def next_cursor = nil
+        def previous_cursor = nil
+      end
+
       def self.items(presenter, as:)
         collection :records, as:, embedded: true, decorator: presenter, documentation: { desc: as.to_s.humanize }
       end

@@ -20,21 +20,23 @@ Request a version with the `application/vnd.posebook-v1+json` media type in `Acc
 
 ## Resources
 
-| Resource     | Path                                   | Contents                                                                             |
-| ---          | ---                                    | ---                                                                                  |
-| Root         | `/api`                                 | Links to every resource, including templated `program`, `venue`, and `person` links. |
-| User         | `/api/user`                            | The token's account.                                                                 |
-| Programs     | `/api/programs`                        | Programs the account manages, by name, embedded under `_embedded.programs`.          |
-| Program      | `/api/programs/{id}`                   | One managed program, by ID or slug, including pay and private instructions.          |
-| Venues       | `/api/venues`                          | Venues the account coordinates or whose programs it manages, by name.                |
-| Venue        | `/api/venues/{id}`                     | One of those venues, by ID or slug.                                                  |
-| Participants | `/api/programs/{id}/participants`      | A managed program's participants, oldest first, with private coordinator notes.      |
-| Participant  | `/api/programs/{id}/participants/{id}` | One participant's membership, linked to their `person`.                              |
-| Bookings     | `/api/programs/{id}/bookings`          | A managed program's bookings; see below.                                             |
-| Booking      | `/api/programs/{id}/bookings/{id}`     | One booking, linked to its `person`, its `program`, and the booking it replaced.     |
-| Person       | `/api/people/{id}`                     | A participant's or booked person's name, email, phone, gender, and account status.   |
+| Resource     | Path                                             | Contents                                                                             |
+| ---          | ---                                              | ---                                                                                  |
+| Root         | `/api`                                           | Links to every resource, including templated `program`, `venue`, and `person` links. |
+| User         | `/api/user`                                      | The token's account.                                                                 |
+| Programs     | `/api/programs`                                  | Programs the account manages, by name, embedded under `_embedded.programs`.          |
+| Program      | `/api/programs/{id}`                             | One managed program, by ID or slug, including pay and private instructions.          |
+| Venues       | `/api/venues`                                    | Venues the account coordinates or whose programs it manages, by name.                |
+| Venue        | `/api/venues/{id}`                               | One of those venues, by ID or slug.                                                  |
+| Participants | `/api/programs/{id}/participants`                | A managed program's participants, oldest first, with private coordinator notes.      |
+| Participant  | `/api/programs/{id}/participants/{id}`           | One participant's membership, linked to their `person`.                              |
+| Bookings     | `/api/programs/{id}/bookings`                    | A managed program's bookings; see below.                                             |
+| Booking      | `/api/programs/{id}/bookings/{id}`               | One booking, linked to its `person`, its `program`, and the booking it replaced.     |
+| Person       | `/api/people/{id}`                               | A participant's or booked person's name, email, phone, gender, and account status.   |
+| Photos       | `/api/{programs,venues,people}/{id}/photos`      | Photo metadata with `image` and `thumbnail` links; see below.                        |
+| Photo        | `/api/{programs,venues,people}/{id}/photos/{id}` | One photo.                                                                           |
 
-IDs and decimal amounts are strings, times are ISO 8601, and references to other records are `*_id` fields. Collections are cursor pages with `first`, `next`, and `prev` links; follow them rather than reading the `cursor` parameter. Bookings take `when=upcoming` (the default), `when=past`, or `when=all`: upcoming bookings are confirmed and end after `as_of`, soonest first, and past ones end by then, newest first, as do all; past and all include canceled and rescheduled bookings. `as_of` defaults to the time of the first page, and page links repeat it, so bookings ending while a client pages do not shift pages. Programs the account does not manage, venues outside that list, and people who neither participate nor booked in its programs are `404`, as are unknown paths. Errors are JSON objects with an `error` sentence, such as `{"error": "Not found."}`.
+IDs and decimal amounts are strings, times are ISO 8601, and references to other records are `*_id` fields. Collections are cursor pages with `first`, `next`, and `prev` links; follow them rather than reading the `cursor` parameter. Bookings take `when=upcoming` (the default), `when=past`, or `when=all`: upcoming bookings are confirmed and end after `as_of`, soonest first, and past ones end by then, newest first, as do all; past and all include canceled and rescheduled bookings. `as_of` defaults to the time of the first page, and page links repeat it, so bookings ending while a client pages do not shift pages. Photos follow the web galleries: program managers see all of a program's photos, venue coordinators all of a venue's, and managers of other programs at a venue only its public ones. Managers see all profile photos of their participants and only public ones of other people booked in their programs. A person's profile photos come on one page. The `image` and `thumbnail` links point at the WebP files on the web. Public photos load anywhere; private ones need a signed-in browser session and do not accept an API token. Programs the account does not manage, venues outside that list, and people who neither participate nor booked in its programs are `404`, as are unknown paths. Errors are JSON objects with an `error` sentence, such as `{"error": "Not found."}`.
 
 ## Caching
 
