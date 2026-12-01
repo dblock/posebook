@@ -13,27 +13,31 @@ class GoogleContact
   field :label_ids, type: Array, default: []
   field :fingerprint, type: String
   field :photo_id, type: BSON::ObjectId
+  # Set by the periodic check to confirm the contact and its labels still exist in Google.
+  field :verify, type: Mongoid::Boolean, default: false
   index({ google_account_id: 1, user_id: 1 }, unique: true)
   index({ user_id: 1 })
   index({ label_ids: 1 })
 
-  def self.enqueue(google_account_id, user_id, session: nil)
+  def self.enqueue(google_account_id, user_id, session: nil, verify: false)
     now = Time.current
+    changes = { due_at: now, updated_at: now }
+    changes[:verify] = true if verify
     collection.find(google_account_id: google_account_id, user_id: user_id).update_one(
-      { '$set' => { due_at: now, updated_at: now }, '$inc' => { revision: 1 },
+      { '$set' => changes, '$inc' => { revision: 1 },
         '$setOnInsert' => { _id: BSON::ObjectId.new, synced_revision: 0, attempts: 0, label_ids: [],
                             created_at: now } }, upsert: true, session: session
     )
   end
 
   # Queues everyone the program's contact settings affect: its current roster and anyone carrying its labels.
-  def self.enqueue_program(program, session: nil)
+  def self.enqueue_program(program, session: nil, verify: false)
     connection = GoogleCalendarConnection.with_contacts_access.where(program_id: program.id).first
     return unless connection
 
     account = connection.google_account_id
     ((GoogleContactRoster.member_ids(program) - [connection.connected_by_id]) | labeled(account, program)).each do |id|
-      enqueue(account, id, session: session)
+      enqueue(account, id, session: session, verify: verify)
     end
   end
 
@@ -43,6 +47,25 @@ class GoogleContact
   end
   private_class_method :labeled
 
+  # Confirms that every syncing program's labels and contacts still exist in Google, recreating any deleted there.
+  def self.reconcile
+    GoogleCalendarConnection.with_contacts_access.where(sync_contacts: true).includes(:program, :connected_by)
+                            .select(&:authorized?).each do |connection|
+      verify_labels(connection)
+      enqueue_program(connection.program, verify: true)
+    end
+    GoogleContactCleanup.process_all
+  end
+
+  def self.verify_labels(connection)
+    service = connection.people_service
+    GoogleContactLabel.where(google_account_id: connection.google_account_id, program_id: connection.program_id)
+                      .each_entry { |label| label.verify(service) }
+  rescue Google::Apis::Error, Signet::AuthorizationError
+    nil
+  end
+  private_class_method :verify_labels
+
   def deliver(token)
     roster = GoogleContactRoster.new(google_account_id, user)
     return finish(token) if resource_name.nil? && roster.labels.empty?
@@ -51,7 +74,7 @@ class GoogleContact
     return retry_later(token, 'organizer access required') unless connection
 
     GoogleContactWriter.new(self, connection).write(roster)
-    finish(token)
+    finish(token, verify: false)
   rescue StandardError => e
     retry_later(token, e.class.name)
   end

@@ -33,7 +33,11 @@ class GoogleCalendarsController < ApplicationController
 
   def destroy
     connection = GoogleCalendarConnection.where(program_id: @program.id).first
-    connection&.update!(enabled: false, encrypted_refresh_token: nil)
+    if connection
+      GoogleContactCleanup.retire(connection) do
+        connection.update!(enabled: false, encrypted_refresh_token: nil)
+      end
+    end
     redirect_to program_google_calendar_path(@program), notice: t('google_calendar.disconnected')
   end
 

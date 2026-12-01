@@ -41,6 +41,10 @@ class GoogleCalendarCallbacksController < ApplicationController
 
   def save_connection(pending, auth)
     connection = GoogleCalendarConnection.find_or_initialize_by(program_id: @program.id)
+    GoogleContactCleanup.retire(connection) { apply_connection(connection, pending, auth) }
+  end
+
+  def apply_connection(connection, pending, auth)
     connection.assign_attributes(
       calendar_id: pending[:calendar_id], connected_by: current_user, enabled: true,
       sync_contacts: pending[:sync_contacts] == true, google_account_id: GoogleCalendarConnection.account_id(auth),
