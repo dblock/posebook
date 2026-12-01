@@ -34,6 +34,7 @@ module Api
       field :updated_at, 'Last updated.'
 
       link(:self) { |opts| api_url(opts, "/programs/#{represented.id}") }
+      link(:venue) { |opts| api_url(opts, "/venues/#{represented.venue_id}") }
       link(:alternate) { |opts| web_link(opts, "/programs/#{represented.slug}") }
     end
   end

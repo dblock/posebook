@@ -2,7 +2,7 @@
 
 ## API
 
-Posebook now serves a token-authenticated API at `/api`; see [API](docs/api.md). Startup creates the `api_tokens` collection indexes and a program name index used by API paging. No database migration is required, and no API tokens exist until users create them on **Profile > Security**. Proxies must pass the `Authorization` and `Accept` headers to the application.
+Posebook now serves a token-authenticated API at `/api`; see [API](docs/api.md). Startup creates the `api_tokens` collection indexes and program and venue name indexes used by API paging. No database migration is required, and no API tokens exist until users create them on **Profile > Security**. Proxies must pass the `Authorization` and `Accept` headers to the application.
 
 ## Google Contacts
 

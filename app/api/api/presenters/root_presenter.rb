@@ -8,6 +8,8 @@ module Api
       link(:user) { |opts| api_url(opts, '/user') }
       link(:programs) { |opts| api_url(opts, '/programs') }
       link(:program) { |opts| { href: "#{api_url(opts, '/programs')}/{id}", templated: true } }
+      link(:venues) { |opts| api_url(opts, '/venues') }
+      link(:venue) { |opts| { href: "#{api_url(opts, '/venues')}/{id}", templated: true } }
       link(:docs) { |opts| api_url(opts, '/docs') }
     end
   end

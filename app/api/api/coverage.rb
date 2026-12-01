@@ -22,7 +22,7 @@ module Api
     PENDING = [
       Booking, CoordinatorInvitation, GoogleCalendarConnection, HistoryTracker, NotificationDefaults,
       ParticipantApplication, ParticipantInvitation, ParticipationEvent, ProfilePhoto, ProgramMembership, ProgramPhoto,
-      ProgramScheduleException, SystemEvent, Venue, VenueMembership, VenuePhoto
+      ProgramScheduleException, SystemEvent, VenueMembership, VenuePhoto
     ].freeze
 
     module_function

@@ -201,7 +201,7 @@ A Grape API mounted at `/api` serves HAL through grape-roar decorators and docum
 
 Each resource is one presenter and one `scoped_resource` declaration. A presenter `represents` a model and lists its exposed fields explicitly, with OpenAPI types inferred from the model; IDs and decimals render as strings and references as `*_id` fields. `Api::Coverage` and its spec hold every stored model and field to being exposed or excluded with a reason, so the API cannot silently fall behind the models or leak a new private field.
 
-Authentication accepts only personal bearer tokens, never browser sessions, so the API needs no CSRF protection. Tokens store a SHA-256 digest of a random secret shown once, belong to one active account, and are `read` or `read_write`; read tokens allow only safe methods. Token use updates `last_used_at` at most once a minute. Authorization reuses the web scopes, such as `Program.managed_by`, and out-of-scope records are `404` rather than `403`, so the API never reveals what exists beyond the account's reach.
+Authentication accepts only personal bearer tokens, never browser sessions, so the API needs no CSRF protection. Tokens store a SHA-256 digest of a random secret shown once, belong to one active account, and are `read` or `read_write`; read tokens allow only safe methods. Token use updates `last_used_at` at most once a minute. Authorization reuses the web scopes, such as `Program.managed_by` and venue coordination, and out-of-scope records are `404` rather than `403`, so the API never reveals what exists beyond the account's reach.
 
 ## Theme and Artwork
 

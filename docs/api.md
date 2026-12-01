@@ -22,12 +22,14 @@ Request a version with the `application/vnd.posebook-v1+json` media type in `Acc
 
 | Resource | Path                 | Contents                                                                    |
 | ---      | ---                  | ---                                                                         |
-| Root     | `/api`               | Links to every resource, including the templated `program` link.            |
+| Root     | `/api`               | Links to every resource, including templated `program` and `venue` links.   |
 | User     | `/api/user`          | The token's account.                                                        |
 | Programs | `/api/programs`      | Programs the account manages, by name, embedded under `_embedded.programs`. |
 | Program  | `/api/programs/{id}` | One managed program, by ID or slug, including pay and private instructions. |
+| Venues   | `/api/venues`        | Venues the account coordinates or whose programs it manages, by name.       |
+| Venue    | `/api/venues/{id}`   | One of those venues, by ID or slug.                                         |
 
-IDs and decimal amounts are strings, times are ISO 8601, and references to other records are `*_id` fields. Collections are cursor pages with `first`, `next`, and `prev` links; follow them rather than reading the `cursor` parameter. Programs the account does not manage are `404`, as are unknown paths. Errors are JSON objects with an `error` sentence, such as `{"error": "Not found."}`.
+IDs and decimal amounts are strings, times are ISO 8601, and references to other records are `*_id` fields. Collections are cursor pages with `first`, `next`, and `prev` links; follow them rather than reading the `cursor` parameter. Programs the account does not manage and venues outside that list are `404`, as are unknown paths. Errors are JSON objects with an `error` sentence, such as `{"error": "Not found."}`.
 
 ## Caching
 

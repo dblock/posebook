@@ -144,11 +144,29 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
     expect(second_page['_links']).not_to have_key('next')
   end
 
+  it 'serves coordinated venues and venues of managed programs, linked from programs' do
+    coordinated = create_venue(name: 'Api Coordinated Venue', instagram_handle: 'api_venue')
+    grant_venue_access(coordinated, coordinator)
+    unrelated = create_venue(name: 'Api Unrelated Venue')
+    api = client
+    venues = api.venues._embedded.venues
+    expect(venues.map(&:name)).to eq(['Api Coordinated Venue', program.venue.name].sort)
+    venue = api.programs._embedded.programs.first._links.venue._resource
+    expect(venue.name).to eq(program.venue.name)
+    expect(venue.address).to eq(program.venue.address)
+    expect(venue._links.alternate._url).to eq("http://www.example.com/venues/#{program.venue.slug}")
+    expect(venue._attributes.to_h).not_to include('booking_revision', 'notification_settings')
+    expect(api.venue(id: coordinated.slug).instagram_handle).to eq('api_venue')
+    api_get("/venues/#{unrelated.slug}")
+    expect(response).to have_http_status(:not_found)
+  end
+
   it 'publishes OpenAPI documentation without a token' do
     get '/api/docs'
     expect(response).to have_http_status(:ok)
     expect(json['basePath']).to eq('/api')
-    expect(json['paths'].keys).to contain_exactly('/', '/user', '/programs', '/programs/{id}')
+    expect(json['paths'].keys).to contain_exactly('/', '/user', '/programs', '/programs/{id}', '/venues',
+                                                  '/venues/{id}')
     expect(json['definitions'].keys).to include('Api_Presenters_ProgramsPresenter', 'Api_Presenters_ProgramPresenter')
     pay = json.dig('definitions', 'Api_Presenters_ProgramPresenter', 'properties', 'pay')
     expect(pay['description']).to eq('Pay, as a decimal string.')
