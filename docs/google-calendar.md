@@ -54,7 +54,7 @@ Select **Sync Contacts** when connecting a program, or on its Google Calendar pa
 
 Contacts include the name, public name as a nickname, email, phone, gender, Instagram profile link, and the first profile photo. Private notes and per-program public name overrides are never sent. A person in several programs connected by the same Google account is one contact with several labels. Posebook only changes contacts it created and only the fields it owns; edits made in Google to those fields are overwritten on the next update, and Posebook never reads contacts back.
 
-Turning **Sync Contacts** off, a person leaving the program, or their account being deactivated removes the program's labels from the contact; a contact with no Posebook labels left is deleted. A contact deleted in Google is recreated the next time Posebook updates it. The program's Google Calendar page shows the count of contact changes awaiting synchronization alongside calendar changes.
+Turning **Sync Contacts** off, a person leaving the program, or their account being deactivated removes the program's labels from the contact; a contact with no Posebook labels left is deleted. Contacts update when people accept invitations or applications, gain or lose program or venue coordinator roles, change profile details or photos, or are deactivated or reactivated, and labels update when the program is renamed. Updates wait while the connecting organizer lacks access to the program and resume when access returns. A contact deleted in Google is recreated the next time Posebook updates it. The program's Google Calendar page shows the count of contact changes awaiting synchronization alongside calendar changes.
 
 ## Monitor and Disconnect
 

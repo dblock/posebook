@@ -27,13 +27,13 @@ class GoogleContact
   end
 
   # Queues everyone the program's contact settings affect: its current roster and anyone carrying its labels.
-  def self.enqueue_program(program)
+  def self.enqueue_program(program, session: nil)
     connection = GoogleCalendarConnection.with_contacts_access.where(program_id: program.id).first
     return unless connection
 
     account = connection.google_account_id
     ((GoogleContactRoster.member_ids(program) - [connection.connected_by_id]) | labeled(account, program)).each do |id|
-      enqueue(account, id)
+      enqueue(account, id, session: session)
     end
   end
 
