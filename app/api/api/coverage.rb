@@ -11,17 +11,21 @@ module Api
       BookingNotification => 'Email delivery outbox for booking notices.',
       Delayed::Backend::Mongoid::Job => 'Background job queue.',
       EmailDelivery => 'Transactional email outbox.',
+      GoogleCalendarConnection => 'Encrypted Google OAuth refresh token; connected and managed on the web.',
       GoogleCalendarSync => 'Google Calendar synchronization state.',
       GoogleContact => 'Google Contacts synchronization state.',
       GoogleContactCleanup => 'Encrypted Google OAuth refresh token kept until synced contacts are removed.',
       GoogleContactLabel => 'Google Contacts label synchronization state.',
-      RecurringJobSchedule => 'Background job scheduler state.'
+      HistoryTracker => 'Audit log behind the web History pages; resources expose their current state.',
+      NotificationDefaults => 'Site-wide notification templates; managed by system admins on the web.',
+      ParticipationEvent => 'Participant join, pause, and removal log; participants expose their current state.',
+      RecurringJobSchedule => 'Background job scheduler state.',
+      SystemEvent => 'Operational error and recovery log; system admins review it under Admin, Events.'
     }.freeze
 
-    # Not exposed yet. Each API change exposes models and removes them here; this list must end empty.
+    # Models not exposed yet. A change that exposes one, or moves it to INTERNAL, removes it here.
     PENDING = [
-      CoordinatorInvitation, GoogleCalendarConnection, HistoryTracker, NotificationDefaults, ParticipantApplication,
-      ParticipantInvitation, ParticipationEvent, ProgramScheduleException, SystemEvent, VenueMembership
+      CoordinatorInvitation, ParticipantApplication, ParticipantInvitation, ProgramScheduleException, VenueMembership
     ].freeze
 
     module_function
