@@ -29,6 +29,15 @@ class SystemEvent
     create!(level: 'error', kind: kind, **attributes)
   end
 
+  # Records a job's first failure. A recurring job that keeps failing is a new job each run, so the same failure is
+  # recorded at most once an hour.
+  def self.job_failed(job_class, error_class)
+    message = "#{job_class}: #{error_class}"
+    return if errors.exists?(kind: 'job_failed', message: message, :created_at.gt => 1.hour.ago)
+
+    error('job_failed', message: message)
+  end
+
   def error?
     level == 'error'
   end

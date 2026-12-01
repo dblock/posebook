@@ -34,7 +34,12 @@ RSpec.describe BackgroundWorker, :aggregate_failures, :database do
 
   after do
     QueuedJob.where(queue: queue).delete_all
+    SystemEvent.where(kind: 'job_failed', message: /\AWorkerProbeJob: /).delete_all
     RecurringJobSchedule.where(id: job_class.name).delete_all
+  end
+
+  def failure_message
+    "#{job_class.name}: #{RuntimeError.name}"
   end
 
   def worker
@@ -80,10 +85,30 @@ RSpec.describe BackgroundWorker, :aggregate_failures, :database do
     expect(queued.run_at).to be > Time.current
     expect(output.string).to include(RuntimeError.name)
     expect(output.string).not_to include('model@example.test', '+12025550101', 'Private argument', 'token')
+    expect(SystemEvent.errors.where(kind: 'job_failed').pluck(:message)).to include(failure_message)
     job_class.action = ->(id, name) { Venue.find(id).update!(name: name) }
     travel_to(queued.run_at + 1.second)
     expect(worker.work_off).to eq([1, 0])
     expect(venue.reload.name).to eq('Private argument')
+  end
+
+  it 'records a failing job once per retry series and repeated failures at most hourly' do
+    failures = SystemEvent.where(kind: 'job_failed', message: failure_message)
+    job_class.action = ->(*) { raise 'Provider unavailable' }
+    job = job_class.perform_later
+    expect(worker.work_off).to eq([0, 1])
+    travel_to(QueuedJob.find(job.provider_job_id).run_at + 1.second)
+    expect(worker.work_off).to eq([0, 1])
+    expect(failures.count).to eq(1)
+    QueuedJob.where(queue: queue).delete_all
+    job_class.perform_later
+    expect(worker.work_off).to eq([0, 1])
+    expect(failures.count).to eq(1)
+    QueuedJob.where(queue: queue).delete_all
+    travel 1.hour
+    job_class.perform_later
+    expect(worker.work_off).to eq([0, 1])
+    expect(failures.count).to eq(2)
   end
 
   it 'retains exhausted failures for explicit inspection and retry' do
