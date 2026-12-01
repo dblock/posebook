@@ -13,7 +13,8 @@ RSpec.describe GoogleCalendarSync, :aggregate_failures, :database do
   let(:api) { instance_spy(Google::Apis::CalendarV3::CalendarService) }
   let(:connection) do
     record = GoogleCalendarConnection.new(program: program, connected_by: organizer,
-                                          calendar_id: 'preview-calendar@example.test')
+                                          calendar_id: 'preview-calendar@example.test',
+                                          granted_scopes: GoogleCalendarConnection::CALENDAR_SCOPES)
     record.refresh_token = 'synthetic-refresh-token'
     track_record(record.tap(&:save!))
   end
@@ -292,6 +293,16 @@ RSpec.describe GoogleCalendarSync, :aggregate_failures, :database do
     described_class.enqueue(booking.reload)
     expect(described_class.find(booking.id).due_at).to be_nil
     expect(api).to have_received(:insert_event).once
+  end
+
+  it 'neither queues nor delivers events without calendar permission' do
+    booking = book
+    connection.update!(granted_scopes: [GoogleCalendarConnection::CONTACTS_SCOPE])
+    expect(connection).not_to be_calendar_access
+    described_class.process_next
+    described_class.enqueue(booking.reload)
+    expect(described_class.where(booking_id: booking.id, :due_at.ne => nil)).not_to exist
+    expect(api).not_to have_received(:insert_event)
   end
 
   it 'keeps synchronizing connections saved before the calendar sync option existed' do

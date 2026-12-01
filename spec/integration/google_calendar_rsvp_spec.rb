@@ -13,7 +13,8 @@ RSpec.describe GoogleCalendarRsvp, :aggregate_failures, :database do
   let(:api) { instance_spy(Google::Apis::CalendarV3::CalendarService) }
   let(:connection) do
     record = GoogleCalendarConnection.new(program: program, connected_by: organizer,
-                                          calendar_id: 'rsvp-calendar@example.test')
+                                          calendar_id: 'rsvp-calendar@example.test',
+                                          granted_scopes: GoogleCalendarConnection::CALENDAR_SCOPES)
     record.refresh_token = 'synthetic-refresh-token'
     track_record(record.tap(&:save!))
   end

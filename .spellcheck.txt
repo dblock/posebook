@@ -227,3 +227,6 @@ namespace
 GCal
 admin's
 dismissible
+openid
+OpenID
+contactGroups

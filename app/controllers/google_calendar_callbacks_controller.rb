@@ -24,10 +24,11 @@ class GoogleCalendarCallbacksController < ApplicationController
   def complete_connection(pending)
     auth = exchange_code
     calendar = GoogleCalendarConnection.service(auth).get_calendar_list(pending[:calendar_id])
-    return failure unless %w[owner writer].include?(calendar.access_role) && auth.refresh_token.present?
+    return failure unless granted?(calendar, auth, pending[:sync_contacts])
 
-    save_connection(pending[:calendar_id], auth.refresh_token)
+    save_connection(pending, auth)
     GoogleCalendarSync.reconcile
+    GoogleContact.enqueue_program(@program)
     redirect_to program_google_calendar_path(@program), notice: t('google_calendar.configured')
   end
 
@@ -38,11 +39,22 @@ class GoogleCalendarCallbacksController < ApplicationController
     end
   end
 
-  def save_connection(calendar_id, token)
+  def save_connection(pending, auth)
     connection = GoogleCalendarConnection.find_or_initialize_by(program_id: @program.id)
-    connection.assign_attributes(calendar_id: calendar_id, connected_by: current_user, enabled: true)
-    connection.refresh_token = token
+    connection.assign_attributes(
+      calendar_id: pending[:calendar_id], connected_by: current_user, enabled: true,
+      sync_contacts: pending[:sync_contacts] == true, google_account_id: GoogleCalendarConnection.account_id(auth),
+      granted_scopes: Array(auth.granted_scopes)
+    )
+    connection.refresh_token = auth.refresh_token
     connection.save!
+  end
+
+  def granted?(calendar, auth, contacts)
+    scopes = Array(auth.granted_scopes)
+    %w[owner writer].include?(calendar.access_role) && auth.refresh_token.present? &&
+      scopes.include?(GoogleCalendarConnection::CALENDAR_EVENTS_SCOPE) &&
+      (!contacts || scopes.include?(GoogleCalendarConnection::CONTACTS_SCOPE))
   end
 
   def valid_state?(pending)

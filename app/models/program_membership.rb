@@ -32,7 +32,8 @@ class ProgramMembership
   index({ program_id: 1, roles: 1, created_at: 1, _id: 1 })
   scope :coordinators, -> { where(:roles.in => ['program_coordinator']) }
   scope :participants, -> { where(:roles.in => ['participant']) }
-  validate { errors.add(:roles, :invalid) unless (roles - %w[program_coordinator participant]).empty? }
+  ROLES = %w[program_coordinator participant].freeze
+  validate { errors.add(:roles, :invalid) unless (roles - ROLES).empty? }
 
   def self.grant_coordinator_access(program, user, session: nil)
     grant_role(program, user, 'program_coordinator', session: session)

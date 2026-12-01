@@ -9,6 +9,8 @@ en:
     not_connected: Connect a Google Calendar first.
     calendar_on: Calendar sync turned on. Upcoming bookings are queued.
     calendar_off: Calendar sync turned off. Upcoming Google events are being canceled; past events are unchanged.
+    contacts_on: Contacts sync is on. The roster is queued for Google Contacts.
+    contacts_off: Contacts sync is off. Contacts Posebook added for this program are being removed.
     response: "Google RSVP: %{status}"
     checked: "Google RSVP last checked: %{time}"
     responses:

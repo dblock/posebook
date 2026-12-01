@@ -7,15 +7,16 @@ class GoogleCalendarsController < ApplicationController
   def show
     @connection = GoogleCalendarConnection.where(program_id: @program.id).first
     @pending_count = GoogleCalendarSync.where(program_id: @program.id, :due_at.ne => nil).count
+    @pending_contacts = GoogleContact.where(google_account_id: @connection&.google_account_id, :due_at.ne => nil).count
   end
 
   def create
-    attributes = params.expect(google_calendar: %i[calendar_id private_calendar])
+    attributes = params.expect(google_calendar: %i[calendar_id private_calendar sync_contacts])
     calendar_id = attributes[:calendar_id].to_s.strip
     error = connection_error(calendar_id, attributes[:private_calendar])
     return redirect_to program_google_calendar_path(@program), alert: t("google_calendar.#{error}") if error
 
-    authorize_calendar(calendar_id)
+    authorize_calendar(calendar_id, contacts: attributes[:sync_contacts] == '1')
   end
 
   def update
@@ -23,10 +24,11 @@ class GoogleCalendarsController < ApplicationController
     alert = t('google_calendar.not_connected')
     return redirect_to program_google_calendar_path(@program), alert: alert unless connection
 
-    sync_calendar = params.expect(google_calendar: [:sync_calendar])[:sync_calendar] == '1'
-    apply_calendar_sync(connection, sync_calendar)
-    redirect_to program_google_calendar_path(@program),
-                notice: t(sync_calendar ? 'google_calendar.calendar_on' : 'google_calendar.calendar_off')
+    update = GoogleSyncOptionsUpdate.new(connection, **sync_options)
+    notice = update.apply
+    return authorize_calendar(connection.calendar_id, contacts: true) if update.authorization_required?
+
+    redirect_to program_google_calendar_path(@program), notice: notice
   end
 
   def destroy
@@ -37,9 +39,9 @@ class GoogleCalendarsController < ApplicationController
 
   private
 
-  def apply_calendar_sync(connection, sync_calendar)
-    connection.update!(sync_calendar: sync_calendar)
-    sync_calendar ? GoogleCalendarSync.reconcile([@program.id]) : GoogleCalendarSync.withdraw(@program.id)
+  def sync_options
+    options = params.expect(google_calendar: %i[sync_calendar sync_contacts])
+    { sync_calendar: options[:sync_calendar] == '1', sync_contacts: options[:sync_contacts] == '1' }
   end
 
   def connection_error(calendar_id, confirmed)
@@ -50,11 +52,11 @@ class GoogleCalendarsController < ApplicationController
     'disconnect_first' if connection && connection.calendar_id != calendar_id
   end
 
-  def authorize_calendar(calendar_id)
+  def authorize_calendar(calendar_id, contacts: false)
     state = SecureRandom.hex(32)
     session[:google_calendar_oauth] = {
       state: state, program_id: @program.id.to_s, user_id: current_user.id.to_s,
-      calendar_id: calendar_id, expires_at: 10.minutes.from_now.to_i
+      calendar_id: calendar_id, sync_contacts: contacts, expires_at: 10.minutes.from_now.to_i
     }
     url = GoogleCalendarConnection.credentials.authorization_uri(
       access_type: 'offline', prompt: 'consent', state: state
