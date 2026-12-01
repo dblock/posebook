@@ -202,13 +202,63 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
     end
   end
 
+  describe 'bookings' do
+    let(:bookings) do
+      model = create_user(name: 'Booked Model')
+      [-2, 1, 3].map do |days|
+        ends_at = days.days.from_now.utc.change(hour: 21)
+        track_booking(Booking.create!(program:, user: model, date: ends_at.to_date, time_zone: 'UTC',
+                                      starts_at: ends_at - 3.hours, ends_at:))
+      end
+    end
+
+    def ids(page) = page['_embedded']['bookings'].pluck('id')
+
+    it 'pages upcoming bookings soonest first with the same as_of after time passes' do
+      stub_const('CursorPage::PER_PAGE', 1)
+      past, soon, later = bookings
+      first = api_get("/programs/#{program.id}/bookings")
+      expect(ids(first)).to eq([soon.id.to_s])
+      expect(first['_links']['next']['href']).to include('when=upcoming', 'as_of=')
+      travel_to(soon.ends_at + 1.hour) do
+        get first['_links']['next']['href'], headers: { 'Authorization' => "Bearer #{token.secret}" }
+        expect(ids(json)).to eq([later.id.to_s])
+        expect(json['_links']).to include('prev')
+        expect(ids(api_get("/programs/#{program.id}/bookings"))).to eq([later.id.to_s])
+      end
+      expect(ids(api_get("/programs/#{program.id}/bookings", when: 'past'))).to eq([past.id.to_s])
+      soon.set(status: 'canceled', reason: 'Unwell')
+      expect(ids(api_get("/programs/#{program.id}/bookings"))).to eq([later.id.to_s])
+    end
+
+    it 'lists all bookings newest first and links each to its booked person and program' do
+      past, soon, later = bookings
+      all = api_get("/programs/#{program.slug}/bookings", when: 'all')
+      expect(ids(all)).to eq([later, soon, past].map { it.id.to_s })
+      booking = all['_embedded']['bookings'].last
+      expect(booking.slice('status', 'display_status', 'starts_at'))
+        .to eq('status' => 'confirmed', 'display_status' => 'Completed', 'starts_at' => past.starts_at.as_json)
+      expect(booking.keys).not_to include('time_changes', 'attendance_changes', 'lock_version', 'program_id')
+      get booking['_links']['person']['href'], headers: { 'Authorization' => "Bearer #{token.secret}" }
+      expect(json['name']).to eq('Booked Model')
+      expect(api_get("/programs/#{program.id}/bookings/#{soon.id}")['_links']['program']['href'])
+        .to eq("http://www.example.com/api/programs/#{program.id}")
+      api_get("/programs/#{program.id}/bookings", when: 'soon')
+      expect(response).to have_http_status(:bad_request)
+      api_get("/programs/#{create_program.id}/bookings/#{soon.id}")
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   it 'publishes OpenAPI documentation without a token' do
     get '/api/docs'
     expect(response).to have_http_status(:ok)
     expect(json['basePath']).to eq('/api')
     expect(json['paths'].keys).to contain_exactly('/', '/user', '/programs', '/programs/{id}', '/venues',
                                                   '/venues/{id}', '/programs/{program_id}/participants',
-                                                  '/programs/{program_id}/participants/{id}', '/people/{id}')
+                                                  '/programs/{program_id}/participants/{id}', '/people/{id}',
+                                                  '/programs/{program_id}/bookings',
+                                                  '/programs/{program_id}/bookings/{id}')
     expect(json['definitions'].keys).to include('Api_Presenters_ProgramsPresenter', 'Api_Presenters_ProgramPresenter')
     pay = json.dig('definitions', 'Api_Presenters_ProgramPresenter', 'properties', 'pay')
     expect(pay['description']).to eq('Pay, as a decimal string.')

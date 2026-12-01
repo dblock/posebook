@@ -20,7 +20,7 @@ module Api
 
     # Not exposed yet. Each API change exposes models and removes them here; this list must end empty.
     PENDING = [
-      Booking, CoordinatorInvitation, GoogleCalendarConnection, HistoryTracker, NotificationDefaults,
+      CoordinatorInvitation, GoogleCalendarConnection, HistoryTracker, NotificationDefaults,
       ParticipantApplication, ParticipantInvitation, ParticipationEvent, ProfilePhoto, ProgramPhoto,
       ProgramScheduleException, SystemEvent, VenueMembership, VenuePhoto
     ].freeze

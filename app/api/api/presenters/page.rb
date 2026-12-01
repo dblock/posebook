@@ -3,8 +3,11 @@
 module Api
   module Presenters
     # A CursorPage of resources embedded under one relation, with first, next, and prev links instead of page numbers.
-    # Links repeat the request path, so one page presenter serves nested collections such as a program's participants.
+    # Links repeat the request path, so one page presenter serves nested collections such as a program's participants,
+    # and the index's filter values, with times to the millisecond so that cursors still match the filtered records.
     class Page < Base
+      QUERY = 'api.page.query'
+
       def self.items(presenter, as:)
         collection :records, as:, embedded: true, decorator: presenter, documentation: { desc: as.to_s.humanize }
       end
@@ -16,7 +19,10 @@ module Api
 
       private
 
-      def page_url(opts, cursor) = api_url(opts, opts[:env]['PATH_INFO'], cursor:)
+      def page_url(opts, cursor)
+        query = opts[:env].fetch(QUERY, {}).to_h { |key, value| [key.to_sym, value.try(:iso8601, 3) || value] }
+        api_url(opts, opts[:env]['PATH_INFO'], **query, cursor:)
+      end
     end
   end
 end

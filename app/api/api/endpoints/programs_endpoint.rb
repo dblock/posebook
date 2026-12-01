@@ -5,8 +5,8 @@ module Api
     class ProgramsEndpoint < Grape::API
       extend Resources
 
-      scoped_resource :programs, item: Presenters::ProgramPresenter, page: Presenters::ProgramsPresenter,
-                                 order: { name: :asc }, description: 'Programs you manage, by name' do |user|
+      scoped_resource :programs, item: Presenters::ProgramPresenter, description: 'Programs you manage, by name',
+                                 index: { page: Presenters::ProgramsPresenter, order: { name: :asc } } do |user|
         Program.managed_by(user)
       end
     end

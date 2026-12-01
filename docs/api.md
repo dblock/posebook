@@ -30,9 +30,11 @@ Request a version with the `application/vnd.posebook-v1+json` media type in `Acc
 | Venue        | `/api/venues/{id}`                     | One of those venues, by ID or slug.                                                  |
 | Participants | `/api/programs/{id}/participants`      | A managed program's participants, oldest first, with private coordinator notes.      |
 | Participant  | `/api/programs/{id}/participants/{id}` | One participant's membership, linked to their `person`.                              |
-| Person       | `/api/people/{id}`                     | A participant's name, email, phone, gender, and account status.                      |
+| Bookings     | `/api/programs/{id}/bookings`          | A managed program's bookings; see below.                                             |
+| Booking      | `/api/programs/{id}/bookings/{id}`     | One booking, linked to its `person`, its `program`, and the booking it replaced.     |
+| Person       | `/api/people/{id}`                     | A participant's or booked person's name, email, phone, gender, and account status.   |
 
-IDs and decimal amounts are strings, times are ISO 8601, and references to other records are `*_id` fields. Collections are cursor pages with `first`, `next`, and `prev` links; follow them rather than reading the `cursor` parameter. Programs the account does not manage, venues outside that list, and people who do not participate in its programs are `404`, as are unknown paths. Errors are JSON objects with an `error` sentence, such as `{"error": "Not found."}`.
+IDs and decimal amounts are strings, times are ISO 8601, and references to other records are `*_id` fields. Collections are cursor pages with `first`, `next`, and `prev` links; follow them rather than reading the `cursor` parameter. Bookings take `when=upcoming` (the default), `when=past`, or `when=all`: upcoming bookings are confirmed and end after `as_of`, soonest first, and past ones end by then, newest first, as do all; past and all include canceled and rescheduled bookings. `as_of` defaults to the time of the first page, and page links repeat it, so bookings ending while a client pages do not shift pages. Programs the account does not manage, venues outside that list, and people who neither participate nor booked in its programs are `404`, as are unknown paths. Errors are JSON objects with an `error` sentence, such as `{"error": "Not found."}`.
 
 ## Caching
 
