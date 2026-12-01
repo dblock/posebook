@@ -19,9 +19,11 @@ class VenueMembership
         '$set' => { updated_at: Time.current },
         '$addToSet' => { roles: 'venue_coordinator' } }, upsert: true, session: session
     )
+    GoogleContactQueue.venue_membership(user.id, venue.id)
   end
 
   def revoke_coordinator_access
     pull(roles: 'venue_coordinator')
+    GoogleContactQueue.venue_membership(user_id, venue_id)
   end
 end

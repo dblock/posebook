@@ -160,7 +160,7 @@ module UserExperienceBenchmark
   end
 
   # Warm server-side request times exclude setup, login, browser and network latency.
-  class Runner # rubocop:disable Metrics/ClassLength -- Keep the page matrix with its fixture-aware runner.
+  class Runner
     def initialize(fixtures, samples:)
       @fixtures = fixtures
       @samples = samples

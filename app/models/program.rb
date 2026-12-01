@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class Program # rubocop:disable Metrics/ClassLength -- Keep Mongoid field and audit declarations together.
+class Program
   include Mongoid::Document
   include Mongoid::Timestamps
   include Mongoid::Slug
@@ -54,6 +54,8 @@ class Program # rubocop:disable Metrics/ClassLength -- Keep Mongoid field and au
   has_many :bookings, inverse_of: :program, dependent: :restrict_with_error
   has_many :schedule_exceptions, class_name: 'ProgramScheduleException', inverse_of: :program,
                                  dependent: :restrict_with_error
+
+  after_save { GoogleContactQueue.program(self) if saved_change_to_name? }
 
   before_validation do
     self.name = name.to_s.strip

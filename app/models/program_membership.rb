@@ -54,6 +54,7 @@ class ProgramMembership
         '$addToSet' => { roles: role } },
       upsert: true, session: session
     )
+    GoogleContactQueue.membership(user.id, [program.id])
   end
   private_class_method :grant_role
 
@@ -71,5 +72,6 @@ class ProgramMembership
 
   def revoke_coordinator_access
     pull(roles: 'program_coordinator')
+    GoogleContactQueue.membership(user_id, [program_id])
   end
 end

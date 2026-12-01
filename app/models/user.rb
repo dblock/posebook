@@ -10,6 +10,7 @@ class User
   include AccountSettings
   include PublicProfile
   include HistoryTracking
+  include GoogleContactTracking
 
   # MongoDB's built-in unique ID makes competing first-user registrations atomic.
   BOOTSTRAP_ID = BSON::ObjectId.from_string('000000000000000000000001')

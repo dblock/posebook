@@ -7,6 +7,7 @@ require 'rspec/rails'
 require_relative 'support/database_helpers'
 require_relative 'support/browser_helpers'
 require_relative 'support/fake_people_service'
+require_relative 'support/google_contacts_context'
 
 RSpec.configure do |config|
   config.include DatabaseHelpers, :database
