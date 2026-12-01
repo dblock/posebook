@@ -159,6 +159,26 @@ GEM
       mongoid (>= 5.0)
     diff-lcs (1.6.2)
     drb (2.2.3)
+    dry-configurable (1.4.0)
+      dry-core (~> 1.0)
+      zeitwerk (~> 2.6)
+    dry-core (1.2.0)
+      concurrent-ruby (~> 1.0)
+      logger
+      zeitwerk (~> 2.6)
+    dry-inflector (1.3.1)
+    dry-logic (1.6.1)
+      bigdecimal
+      concurrent-ruby (~> 1.0)
+      dry-core (~> 1.1)
+      zeitwerk (~> 2.6)
+    dry-types (1.9.2)
+      bigdecimal (>= 3.0)
+      concurrent-ruby (~> 1.0)
+      dry-core (~> 1.0)
+      dry-inflector (~> 1.0)
+      dry-logic (~> 1.4)
+      zeitwerk (~> 2.6)
     easy_diff (1.0.0)
     erb (6.0.7)
     erubi (1.13.1)
@@ -172,6 +192,10 @@ GEM
       faraday (>= 0.8)
     faraday-net_http (3.5.0)
       net-http (~> 0.5)
+    faraday-rack (2.1.3)
+      faraday (~> 2.0)
+    faraday_hal_middleware (0.2.0)
+      faraday (~> 2.0)
     ferrum (0.20.2)
       addressable (~> 2.5)
       base64 (~> 0.2)
@@ -217,6 +241,27 @@ GEM
       os (>= 0.9, < 2.0)
       pstore (~> 0.1)
       signet (>= 0.16, < 2.a)
+    grape (4.1.0)
+      activesupport (>= 7.2)
+      dry-configurable (>= 1.0)
+      dry-types (>= 1.1)
+      mustermann (>= 4.0)
+      rack (>= 2.2.4)
+      zeitwerk (>= 2.6)
+    grape-roar (0.5.0)
+      grape
+      multi_json
+      roar (~> 1.1.0)
+    grape-swagger (2.2.0)
+      grape (>= 2.1, < 5.0)
+    grape-swagger-representable (0.3.0)
+      grape-swagger (~> 2.0)
+      representable (~> 3.2)
+    hyperclient (2.2.0)
+      addressable
+      faraday (>= 2)
+      faraday-follow_redirects
+      faraday_hal_middleware (>= 0.2)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
     io-console (0.9.5)
@@ -342,6 +387,7 @@ GEM
       stringex (~> 2.0)
     moxml (0.6.27)
     multi_json (1.21.2)
+    mustermann (4.0.1)
     nap (1.2.0)
     net-http (0.10.0)
       net-protocol (>= 0.3.0)
@@ -479,6 +525,8 @@ GEM
       uber (< 0.2.0)
     retriable (4.2.0)
     rexml (3.4.4)
+    roar (1.1.1)
+      representable (~> 3.0)
     rspec-core (3.13.7)
       rspec-support (~> 3.13.0)
     rspec-expectations (3.13.6)
@@ -624,8 +672,14 @@ DEPENDENCIES
   danger-changelog (~> 0.10)
   danger-pr-comment (~> 0.3)
   delayed_job_mongoid (~> 3.0)
+  faraday-rack (~> 2.1)
   google-apis-calendar_v3 (~> 0.58)
   google-apis-people_v1 (~> 0.43)
+  grape (~> 4.1)
+  grape-roar (~> 0.5)
+  grape-swagger (~> 2.2)
+  grape-swagger-representable (~> 0.3)
+  hyperclient (~> 2.2)
   mongoid (~> 9.1, >= 9.1.2)
   mongoid-grid_fs (~> 2.6)
   mongoid-history (~> 0.9)
@@ -699,6 +753,11 @@ CHECKSUMS
   delayed_job_mongoid (3.0.0) sha256=7506989ea532f99d10ba0e06e6c3796b481c9c4389c55d2324b0142db789a0b5
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   drb (2.2.3) sha256=0b00d6fdb50995fe4a45dea13663493c841112e4068656854646f418fda13373
+  dry-configurable (1.4.0) sha256=e35d1b5f3c081753ef361f564919db79000f32cfa6f20ee3a3ba5921b41b73ce
+  dry-core (1.2.0) sha256=0cc5a7da88df397f153947eeeae42e876e999c1e30900f3c536fb173854e96a1
+  dry-inflector (1.3.1) sha256=7fb0c2bb04f67638f25c52e7ba39ab435d922a3a5c3cd196120f63accb682dcc
+  dry-logic (1.6.1) sha256=3cea14d2108b62f1a99d20b993dff3a5c365136a3995202fd33d9a163baedd31
+  dry-types (1.9.2) sha256=c52d3d6bdb0269fc299c44a7d9d5fcd736a63b393e2459b38728d9736b7df164
   easy_diff (1.0.0) sha256=9cb8238d31af91e5d91bbf4508a5c9fa8bf4ca9108568ef2c6e557787c6f5b1a
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
@@ -706,6 +765,8 @@ CHECKSUMS
   faraday-follow_redirects (0.5.0) sha256=5cde93c894b30943a5d2b93c2fe9284216a6b756f7af406a1e55f211d97d10ad
   faraday-http-cache (3.0.0) sha256=44e0b5441825b80aa59446fdb0ceb5a1cf83e9f58fc89752b336d87a991c7994
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
+  faraday-rack (2.1.3) sha256=9869993a8f1010ade286bda697dea43a8f29f0ab760877d73ec7de5d1d18faed
+  faraday_hal_middleware (0.2.0) sha256=4ee4aa4da753de4d13f753ee70756646d75c4948f7075eba4abd09b268bfbd99
   ferrum (0.20.2) sha256=0bfa34ca95cf81800092c7dafaf8f6fdf75cd24e973300c653ac0669a1c42068
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
   ffi (1.17.4-aarch64-linux-gnu) sha256=b208f06f91ffd8f5e1193da3cae3d2ccfc27fc36fba577baf698d26d91c080df
@@ -722,6 +783,11 @@ CHECKSUMS
   google-cloud-env (2.4.1) sha256=987cc58afc50ce2903128ab4dcd442159be4457246b8137e41d49d5c3fc590dd
   google-logging-utils (0.2.2) sha256=ad2436ef22e918e2b1c3ad2bbaf5949f42f5389d49fd37e41b43bbdd3068e27c
   googleauth (1.17.7) sha256=9db21857ddbe055a8b0d44ddb75d4ceda97511167431e30121c77c25a9ce9fe5
+  grape (4.1.0) sha256=6d10e21c441cb9985d1eb3967f7e43e729de3324f03186dc3a62248c2a753f85
+  grape-roar (0.5.0) sha256=96064d7ba8205f9264366075ba9d7abe320963b8532b0d6c5126717b09a8aae7
+  grape-swagger (2.2.0) sha256=e2b4a8a5d9848f4f43cc6c6f4862a4671a9767880795cff05e8dee963b3a331b
+  grape-swagger-representable (0.3.0) sha256=3648e41003207e694169174453f645f8f8b1a2c6e6347965e52d699b00d7626a
+  hyperclient (2.2.0) sha256=5d07f67927e0e64e9a76a9062af263f311291ecafe3e599f36ded1bfd911714e
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   io-console (0.9.5) sha256=83dd9bbf4c4680416629245b39cd4212eb5f4d9a4ea91804870c1f6b846414d5
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
@@ -765,6 +831,7 @@ CHECKSUMS
   mongoid-slug (7.1.0) sha256=cbc65c1aae3a125ac1a16b705ceadffe39bf14567789ff5cbae30cc4ab2fc5cb
   moxml (0.6.27) sha256=561fc9d9d2aaf357dd8785c757977bf0df1129e40761fa967fac5f8c116218d5
   multi_json (1.21.2) sha256=245531eaf54bdba57aba515ff08b4503505c5e09911daa89c5a561e2f85bea8e
+  mustermann (4.0.1) sha256=91cea92fbd21d80be193a63c5653ac45e9456c0d976039d526a277d98d29cb07
   nap (1.2.0) sha256=fdb4fd0de5509edca600b471570d00ce90745c9c06dc7d877efb513401953051
   net-http (0.10.0) sha256=1a2ff6e37a05724973c43f2bf7bf105f59c36a4cd0a7e9b1c021a0a566987c27
   net-imap (0.6.8) sha256=eb30bb62227b64a3af6b518b04b2375113d69f68f15de59b0193b07d98acf6d9
@@ -831,6 +898,7 @@ CHECKSUMS
   representable (3.3.1) sha256=8a5fc8eef99f598147eee0390f606386268b429a840419fcfd3f7a8ccc40f566
   retriable (4.2.0) sha256=90c3b257472a1c02f2a3dfa64dd35a420f7a624cef1a5981e20fdac5730f8cdc
   rexml (3.4.4) sha256=19e0a2c3425dfbf2d4fc1189747bdb2f849b6c5e74180401b15734bc97b5d142
+  roar (1.1.1) sha256=f45f745c710670ab2c5f4a41dfd6654448a802912cbbfb50509b33f8fa50eb1e
   rspec-core (3.13.7) sha256=c64ff16d9788119805cbc6a3f4b6d87cc22417c2d25976a3330de136896b5469
   rspec-expectations (3.13.6) sha256=bf538ca6d367ff5b0d85a87fdb5c0c6038f2cd1308a0eeba07476caa02d22f35
   rspec-mocks (3.13.9) sha256=ea5c7ff3054a6098ca6039aacef80aec69d5a8a3ef80be8fc88337359b672a30

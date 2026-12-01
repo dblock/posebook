@@ -1,0 +1,162 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+require 'hyperclient'
+require 'faraday/rack'
+
+RSpec.describe 'API', :aggregate_failures, :database, type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
+  let(:coordinator) { create_user(name: 'Api Coordinator', display_name: 'Coordinator') }
+  let(:program) { create_program(name: 'Api Figure Drawing', pay: 25, instructions: 'Private instructions') }
+  let(:token) { track_record(ApiToken.create!(user: coordinator, name: 'Laptop')) }
+  let(:media_type) { 'application/vnd.posebook-v1+json' }
+
+  before { grant_coordinator_access(program, coordinator) }
+
+  def api_get(path, secret: token.secret, accept: media_type, **params)
+    get "/api#{path}", params:, headers: { 'Authorization' => "Bearer #{secret}", 'Accept' => accept }.compact
+    json
+  end
+
+  # parsed_body only decodes the media types Rails registers, not application/hal+json.
+  def json
+    JSON.parse(response.body) # rubocop:disable Rails/ResponseParsedBody -- HAL is not a registered Rails media type.
+  end
+
+  def client(secret = token.secret)
+    Hyperclient.new('http://www.example.com/api') do |api|
+      api.headers['Authorization'] = "Bearer #{secret}"
+      api.headers['Accept'] = 'application/vnd.posebook-v1+hal+json'
+      api.connection(default: false) do |conn|
+        conn.request :hal_json
+        conn.response :hal_json, content_type: /\bjson$/
+        conn.adapter :rack, Rails.application
+      end
+    end
+  end
+
+  it 'navigates from the root to the user and managed programs through HAL links' do
+    api = client
+    expect(api._links.self._url).to eq('http://www.example.com/api')
+    expect(api.user.name).to eq('Api Coordinator')
+    expect(api.user._links.profile._url).to eq('http://www.example.com/profile')
+    programs = api.programs._embedded.programs
+    expect(programs.map(&:name)).to eq(['Api Figure Drawing'])
+    expect(programs.first.pay).to eq('25.0')
+    expect(programs.first.instructions).to eq('Private instructions')
+    expect(programs.first.venue_id).to eq(program.venue_id.to_s)
+    expect(programs.first.available_weekdays).to eq(program.available_weekdays)
+    expect(Time.iso8601(programs.first.created_at)).to be_within(1.second).of(program.created_at)
+    expect(api.user.roles).to eq([])
+    expect(api.user.to_h.keys).not_to include('password_digest', 'session_version')
+    expect(programs.first._links.alternate._url).to eq("http://www.example.com/programs/#{program.slug}")
+    expect(api.program(id: program.slug).name).to eq('Api Figure Drawing')
+    expect(api.program(id: program.id.to_s)._links.self._url).to eq("http://www.example.com/api/programs/#{program.id}")
+  end
+
+  it 'serves HAL for the v1 media type, defaults to v1, and rejects unknown versions' do
+    [media_type, 'application/vnd.posebook-v1+hal+json', 'application/hal+json', nil].each do |accept|
+      body = api_get('/user', accept:)
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq('application/hal+json')
+      expect(body['_links']['self']['href']).to eq('http://www.example.com/api/user')
+    end
+    body = api_get('/user', accept: 'application/vnd.posebook-v2+json')
+    expect(response).to have_http_status(:not_acceptable)
+    expect(body).to eq('error' => 'This API version is not supported. Request application/vnd.posebook-v1+json.')
+  end
+
+  it 'requires a valid token for an active account' do
+    [nil, 'posebook_unknown', 'not-a-token'].each do |secret|
+      body = api_get('/', secret:)
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.headers['WWW-Authenticate']).to eq('Bearer realm="Posebook"')
+      expect(body).to eq('error' => 'A valid API token is required.')
+    end
+    token
+    coordinator.set(active: false)
+    api_get('/')
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it 'stops accepting tokens when the account changes its password' do
+    api_get('/')
+    expect(response).to have_http_status(:ok)
+    expect(coordinator.change_password(current_password: DatabaseHelpers::TEST_PASSWORD,
+                                       password: 'another long test password',
+                                       password_confirmation: 'another long test password')).to be_truthy
+    api_get('/')
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it 'revalidates unchanged resources with ETags' do
+    api_get('/user')
+    etag = response.headers['ETag']
+    expect(response.headers['Cache-Control']).to include('private', 'must-revalidate')
+    get '/api/user', headers: { 'Authorization' => "Bearer #{token.secret}", 'Accept' => media_type,
+                                'If-None-Match' => etag }
+    expect(response).to have_http_status(:not_modified)
+    coordinator.update!(display_name: 'Renamed')
+    get '/api/user', headers: { 'Authorization' => "Bearer #{token.secret}", 'Accept' => media_type,
+                                'If-None-Match' => etag }
+    expect(response).to have_http_status(:ok)
+  end
+
+  it 'records token use at most once a minute' do
+    api_get('/')
+    used = token.reload.last_used_at
+    expect(used).to be_within(5.seconds).of(Time.current)
+    travel 30.seconds do
+      api_get('/')
+      expect(token.reload.last_used_at).to eq(used)
+    end
+    travel 2.minutes do
+      api_get('/')
+      expect(token.reload.last_used_at).to be > used
+    end
+  end
+
+  it 'limits read tokens to reads' do
+    post '/api/programs', headers: { 'Authorization' => "Bearer #{token.secret}" }
+    expect(response).to have_http_status(:forbidden)
+    expect(json).to eq('error' => 'This API token is read-only.')
+    writer = track_record(ApiToken.create!(user: coordinator, name: 'Writer', access: 'read_write'))
+    post '/api/programs', headers: { 'Authorization' => "Bearer #{writer.secret}" }
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it 'hides programs the user does not manage and pages with cursors' do
+    other = create_program(name: 'Api Other Program')
+    api_get("/programs/#{other.slug}")
+    expect(response).to have_http_status(:not_found)
+    expect(json).to eq('error' => 'Not found.')
+    stub_const('CursorPage::PER_PAGE', 1)
+    second = create_program(name: 'Api Second Program')
+    grant_coordinator_access(second, coordinator)
+    first_page = api_get('/programs')
+    expect(first_page['_embedded']['programs'].pluck('name')).to eq(['Api Figure Drawing'])
+    expect(first_page['_links']).not_to have_key('prev')
+    next_url = first_page['_links']['next']['href']
+    second_page = api_get(next_url.delete_prefix('http://www.example.com/api'))
+    expect(second_page['_embedded']['programs'].pluck('name')).to eq(['Api Second Program'])
+    expect(second_page['_links']).to have_key('prev')
+    expect(second_page['_links']).not_to have_key('next')
+  end
+
+  it 'publishes OpenAPI documentation without a token' do
+    get '/api/docs'
+    expect(response).to have_http_status(:ok)
+    expect(json['basePath']).to eq('/api')
+    expect(json['paths'].keys).to contain_exactly('/', '/user', '/programs', '/programs/{id}')
+    expect(json['definitions'].keys).to include('Api_Presenters_ProgramsPresenter', 'Api_Presenters_ProgramPresenter')
+    pay = json.dig('definitions', 'Api_Presenters_ProgramPresenter', 'properties', 'pay')
+    expect(pay['description']).to eq('Pay, as a decimal string.')
+  end
+
+  it 'returns not found for unknown paths' do
+    api_get('/unknown')
+    expect(response).to have_http_status(:not_found)
+    expect(json).to eq('error' => 'Not found.')
+  end
+end

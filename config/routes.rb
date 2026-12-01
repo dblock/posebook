@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
+  mount Api::Root => '/api'
   root 'pages#home'
   %i[invitations applications google_calendar profile information].each { |routes| draw routes }
   resource :session, only: %i[new create destroy]

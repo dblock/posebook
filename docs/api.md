@@ -1,0 +1,38 @@
+# Posebook API
+
+Posebook serves a read-only JSON API at `/api` for your own tools, such as a texting assistant on your computer. Responses are [HAL](https://datatracker.ietf.org/doc/html/draft-kelly-json-hal): every resource carries `_links`, and clients follow links from the root instead of building URLs. The API acts as one account and sees exactly what that account manages on the web.
+
+## Tokens
+
+Create a token on your profile's **Security** tab under **API Tokens**. Name it after the tool that uses it and choose **Read Only** or **Read and Write** access. The token is shown once; copy it then. Posebook stores only a SHA-256 digest of the secret, so a lost token cannot be recovered; revoke it and create another. Each account can have 20 tokens. A token stops working when it is revoked or when its account's other sessions are signed out: after a password reset, a password or email change, or deactivation. **Read and Write** is reserved for write resources; the API has none yet, so both kinds of token can only read. **Last Used** updates at most once a minute.
+
+Send the token in the `Authorization` header:
+
+```sh
+curl -H 'Authorization: Bearer posebook_...' -H 'Accept: application/vnd.posebook-v1+json' https://posebook.example/api
+```
+
+Requests without a valid token get `401` with a `WWW-Authenticate: Bearer` challenge. Read-only tokens get `403` for anything other than `GET`, `HEAD`, or `OPTIONS`.
+
+## Versions
+
+Request a version with the `application/vnd.posebook-v1+json` media type in `Accept`; `application/vnd.posebook-v1+hal+json` is equivalent. Requests without a vendor media type, including `application/hal+json` and `application/json`, get v1. Responses are `application/hal+json`. Version 1 grows only by adding fields, links, and resources, so clients should ignore what they do not recognize. Breaking changes get a new version alongside v1. Unknown versions get `406`.
+
+## Resources
+
+| Resource | Path                 | Contents                                                                    |
+| ---      | ---                  | ---                                                                         |
+| Root     | `/api`               | Links to every resource, including the templated `program` link.            |
+| User     | `/api/user`          | The token's account.                                                        |
+| Programs | `/api/programs`      | Programs the account manages, by name, embedded under `_embedded.programs`. |
+| Program  | `/api/programs/{id}` | One managed program, by ID or slug, including pay and private instructions. |
+
+IDs and decimal amounts are strings, times are ISO 8601, and references to other records are `*_id` fields. Collections are cursor pages with `first`, `next`, and `prev` links; follow them rather than reading the `cursor` parameter. Programs the account does not manage are `404`, as are unknown paths. Errors are JSON objects with an `error` sentence, such as `{"error": "Not found."}`.
+
+## Caching
+
+Successful responses carry an `ETag` and `Cache-Control: max-age=0, private, must-revalidate`. Send the `ETag` back in `If-None-Match` to get `304 Not Modified` when nothing changed.
+
+## Documentation
+
+`/api/docs` serves an OpenAPI (Swagger 2.0) description without a token. Load it into a client generator or an API explorer.

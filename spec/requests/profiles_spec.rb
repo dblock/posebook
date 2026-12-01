@@ -66,7 +66,7 @@ RSpec.describe 'Account settings', :aggregate_failures, :database, type: :reques
     get edit_profile_path
     expect(response.parsed_body.css('main form').pluck('id')).to eq(['profile-form'])
     get security_profile_path
-    expect(response.parsed_body.css('main form').pluck('id')).to eq(%w[password-form deactivation-form])
+    expect(response.parsed_body.css('main form').pluck('id')).to eq(%w[password-form api-token-form deactivation-form])
     expect(response.parsed_body.at_css('.profile-tabs [aria-current="page"]').text).to eq('Security')
     expect(response.parsed_body.at_css('.breadcrumbs [aria-current="page"]').text).to eq('Security')
     expect(response.parsed_body.css('.breadcrumbs a').map(&:text)).to eq(['Home', "#{user.name} (You)"])
@@ -289,7 +289,8 @@ RSpec.describe 'Account settings', :aggregate_failures, :database, type: :reques
      { current_password: DatabaseHelpers::TEST_PASSWORD, password: 'short' }].each do |attributes|
       patch password_path, params: { user: attributes.merge(password_confirmation: attributes[:password]) }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body.css('main form').pluck('id')).to eq(%w[password-form deactivation-form])
+      expect(response.parsed_body.css('main form').pluck('id')).to eq(%w[password-form api-token-form
+                                                                         deactivation-form])
     end
     expect(user.reload.authenticate(DatabaseHelpers::TEST_PASSWORD)).to eq(user)
   end

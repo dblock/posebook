@@ -1,5 +1,9 @@
 # Upgrading
 
+## API
+
+Posebook now serves a token-authenticated API at `/api`; see [API](docs/api.md). Startup creates the `api_tokens` collection indexes and a program name index used by API paging. No database migration is required, and no API tokens exist until users create them on **Profile > Security**. Proxies must pass the `Authorization` and `Accept` headers to the application.
+
 ## Google Contacts
 
 Google Calendar connections gain separate **Sync Calendar** and **Sync Contacts** options. Existing connections keep calendar synchronization on and contacts off; nothing is written to Google Contacts until an organizer selects **Sync Contacts**, which reconnects to grant the `contacts` permission and record the authorizing Google account. To offer contacts, enable the **Google People API** in the Google Cloud project that owns the OAuth client and add the `contacts` scope to the consent screen, completing any Google verification it requires; see [Google Calendar Setup](docs/google-calendar.md).

@@ -195,6 +195,14 @@ The production Docker image precompiles assets without live services, creates in
 
 Production requires deployment-provided `MONGODB_URI`, `SECRET_KEY_BASE`, and an external `APP_HOST`. Web and worker share version, encryption secret, and provider settings. Filter contacts and authentication data from logs. Optional New Relic monitoring keeps exception messages, request attributes, and filtered application logs for diagnosing errors, but excludes request parameters, MongoDB queries, and browser injection; handled failures are reported without changing application outcomes.
 
+## API
+
+A Grape API mounted at `/api` serves HAL through grape-roar decorators and documents itself with grape-swagger at `/api/docs`. Clients choose a version with the `application/vnd.posebook-v1+json` media type; requests without one get v1, and unknown versions are `406`. A version only gains fields, links, and resources; breaking changes mount a new version beside it. Resources link to each other and to their web pages, so clients navigate from the root rather than building URLs. Collections use `CursorPage` with `next` and `prev` links and no page numbers.
+
+Each resource is one presenter and one `scoped_resource` declaration. A presenter `represents` a model and lists its exposed fields explicitly, with OpenAPI types inferred from the model; IDs and decimals render as strings and references as `*_id` fields. `Api::Coverage` and its spec hold every stored model and field to being exposed or excluded with a reason, so the API cannot silently fall behind the models or leak a new private field.
+
+Authentication accepts only personal bearer tokens, never browser sessions, so the API needs no CSRF protection. Tokens store a SHA-256 digest of a random secret shown once, belong to one active account, and are `read` or `read_write`; read tokens allow only safe methods. Token use updates `last_used_at` at most once a minute. Authorization reuses the web scopes, such as `Program.managed_by`, and out-of-scope records are `404` rather than `403`, so the API never reveals what exists beyond the account's reach.
+
 ## Theme and Artwork
 
 The locally stored, MIT-licensed daisyUI Caramellatte theme supplies light cream/brown surfaces and sanguine controls without a runtime CDN, external fonts, or a Node/Tailwind build. Calendar colors retain their availability meaning. The portrait is decorative beside the wordmark; image galleries and wide tables scroll within accessible regions.

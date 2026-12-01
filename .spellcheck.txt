@@ -28,6 +28,7 @@ li
 ETag
 ETags
 revalidate
+revalidates
 api
 gl
 geocoding
@@ -230,3 +231,13 @@ dismissible
 openid
 OpenID
 contactGroups
+apiKey
+basePath
+CSRF
+HH
+hal
+OpenAPI
+representable
+representer
+templated
+vnd

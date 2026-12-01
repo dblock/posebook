@@ -193,4 +193,5 @@
 - [#219](https://github.com/dblock/posebook/pull/219): Record failed Google Calendar deliveries, their recoveries, and failed background jobs as system events - [@dblock](https://github.com/dblock).
 - [#211](https://github.com/dblock/posebook/pull/211): Document what coordinators may sync to Google Contacts in the Privacy Policy, account guide, and upgrade notes - [@dblock](https://github.com/dblock).
 - [#229](https://github.com/dblock/posebook/pull/229): Remove specs that count database queries, keeping their behavior checks, and record in AGENTS that specs verify behavior, not performance - [@dblock](https://github.com/dblock).
+- [#212](https://github.com/dblock/posebook/pull/212): Add a versioned HAL API at `/api` with OpenAPI docs, user and program resources, personal API tokens on **Profile > Security**, and a coverage check that every model and stored field is exposed or explicitly excluded - [@dblock](https://github.com/dblock).
 - Your contribution here.
