@@ -11,7 +11,9 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
   let(:client) { instance_double(Google::Apis::CalendarV3::CalendarService) }
   let(:auth) do
     instance_double(Google::Auth::UserRefreshCredentials, :code= => nil, fetch_access_token!: {},
-                                                          refresh_token: 'synthetic-refresh-token')
+                                                          refresh_token: 'synthetic-refresh-token',
+                                                          granted_scopes: GoogleCalendarConnection::SCOPES,
+                                                          id_token: synthetic_id_token)
   end
 
   around do |example|
@@ -24,13 +26,21 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
   end
 
   before { grant_coordinator_access(program, organizer) }
-  after { GoogleCalendarSync.where(program_id: program.id).delete_all }
 
-  def authorize
+  after do
+    GoogleCalendarSync.where(program_id: program.id).delete_all
+    GoogleContact.where(google_account_id: 'synthetic-account').delete_all
+  end
+
+  def authorize(contacts: '0')
     sign_in(organizer)
     post program_google_calendar_path(program),
-         params: { google_calendar: { calendar_id: calendar_id, private_calendar: '1' } }
+         params: { google_calendar: { calendar_id: calendar_id, private_calendar: '1', sync_contacts: contacts } }
     Rack::Utils.parse_query(URI.parse(response.location).query)['state']
+  end
+
+  def synthetic_id_token
+    "header.#{Base64.urlsafe_encode64({ sub: 'synthetic-account' }.to_json, padding: false)}.signature"
   end
 
   def mock_exchange(role: 'writer')
@@ -40,7 +50,8 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
   end
 
   def response_connection
-    connection = GoogleCalendarConnection.new(program: program, connected_by: organizer, calendar_id: calendar_id)
+    connection = GoogleCalendarConnection.new(program: program, connected_by: organizer, calendar_id: calendar_id,
+                                              granted_scopes: GoogleCalendarConnection::CALENDAR_SCOPES)
     connection.refresh_token = 'synthetic-refresh-token'
     track_record(connection.tap(&:save!))
   end
@@ -253,8 +264,69 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     expect(connection.reload.sync_calendar).to be(true)
   end
 
+  it 'refuses a grant without calendar permission' do
+    state = authorize
+    mock_exchange
+    allow(auth).to receive(:granted_scopes).and_return([GoogleCalendarConnection::OPENID_SCOPE])
+    get google_calendar_callback_path, params: { state: state, code: 'synthetic-code' }
+    expect(flash[:alert]).to include('Google authorization failed')
+    expect(GoogleCalendarConnection.count).to eq(0)
+  end
+
+  it 'asks Google for contacts permission and refuses a contacts sync grant without it' do
+    state = authorize(contacts: '1')
+    query = Rack::Utils.parse_query(URI.parse(response.location).query)
+    expect(query['scope'].split).to match_array(GoogleCalendarConnection::SCOPES)
+    mock_exchange
+    allow(auth).to receive(:granted_scopes)
+      .and_return(GoogleCalendarConnection::SCOPES - [GoogleCalendarConnection::CONTACTS_SCOPE])
+    get google_calendar_callback_path, params: { state: state, code: 'synthetic-code' }
+    expect(flash[:alert]).to include('Google authorization failed')
+    expect(GoogleCalendarConnection.count).to eq(0)
+  end
+
+  it 'stores the account that granted contacts permission and queues the roster' do
+    participant = create_user
+    grant_participant_access(program, participant)
+    state = authorize(contacts: '1')
+    mock_exchange
+    get google_calendar_callback_path, params: { state: state, code: 'synthetic-code' }
+    connection = track_record(GoogleCalendarConnection.find_by(program_id: program.id))
+    expect(connection).to have_attributes(sync_contacts: true, google_account_id: 'synthetic-account',
+                                          contacts_access?: true)
+    expect(GoogleContact.where(google_account_id: 'synthetic-account').pluck(:user_id)).to eq([participant.id])
+  end
+
+  it 'asks Google for contacts permission when contacts sync is turned on without it' do
+    connection = response_connection
+    sign_in(organizer)
+    patch program_google_calendar_path(program),
+          params: { google_calendar: { sync_calendar: '0', sync_contacts: '1' } }
+    expect(Rack::Utils.parse_query(URI.parse(response.location).query)['scope'])
+      .to include(GoogleCalendarConnection::CONTACTS_SCOPE)
+    expect(connection.reload).to have_attributes(sync_calendar: false, sync_contacts: false)
+  end
+
+  it 'turns contacts sync on and off when permission was granted' do
+    connection = response_connection
+    connection.update!(google_account_id: 'synthetic-account', granted_scopes: GoogleCalendarConnection::SCOPES)
+    participant = create_user
+    grant_participant_access(program, participant)
+    sign_in(organizer)
+    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '1', sync_contacts: '1' } }
+    expect(flash[:notice]).to include('Contacts sync is on')
+    expect(GoogleContact.where(google_account_id: 'synthetic-account').pluck(:user_id)).to include(participant.id)
+    get program_google_calendar_path(program)
+    expect(response.parsed_body.at_css('[name="google_calendar[sync_contacts]"][type="checkbox"]')['checked'])
+      .to be_present
+    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '1', sync_contacts: '0' } }
+    expect(flash[:notice]).to include('Contacts sync is off')
+    expect(connection.reload.sync_contacts).to be(false)
+  end
+
   it 'clears stored credentials on disconnect without deleting external events' do
-    connection = GoogleCalendarConnection.new(program: program, connected_by: organizer, calendar_id: calendar_id)
+    connection = GoogleCalendarConnection.new(program: program, connected_by: organizer, calendar_id: calendar_id,
+                                              granted_scopes: GoogleCalendarConnection::CALENDAR_SCOPES)
     connection.refresh_token = 'synthetic-refresh-token'
     track_record(connection.tap(&:save!))
     sign_in(organizer)

@@ -4,12 +4,12 @@ Posebook uses Google's official [`google-apis-calendar_v3`](https://github.com/g
 
 ## Configure Google OAuth
 
-1. Create a project in [Google Cloud Console](https://console.cloud.google.com/) and enable the **Google Calendar API**.
+1. Create a project in [Google Cloud Console](https://console.cloud.google.com/) and enable the **Google Calendar API**. Also enable the **Google People API** to use **Sync Contacts**.
 2. Configure the Google Auth Platform consent screen. Use **Internal** if all authorizing organizers belong to your Google Workspace organization; otherwise use **External** and add your organizer Google accounts as test users during setup.
 3. Create an OAuth client of type **Web application**. Add the exact authorized redirect URI `https://YOUR_POSEBOOK_HOST/google_calendar/callback`. For local development, also add `http://localhost:3000/google_calendar/callback`.
 4. Set `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, and `GOOGLE_CALENDAR_REDIRECT_URI` on the application and worker. Store the secret in encrypted deployment settings, never Git or a PR. The configured redirect URI must match the Google client exactly. Keep `APP_HOST` set to the production hostname for event links.
 
-Posebook requests `calendar.events` to manage events and `calendar.calendarlist.readonly` to verify the selected calendar and write access. OAuth is needed for attendee invitations; an ordinary service account cannot populate attendee lists without Workspace domain-wide delegation. Use a Google account that can edit the chosen calendar.
+Posebook requests `calendar.events` to manage events and `calendar.calendarlist.readonly` to verify the selected calendar and write access. OAuth is needed for attendee invitations; an ordinary service account cannot populate attendee lists without Workspace domain-wide delegation. Use a Google account that can edit the chosen calendar. Posebook also requests `openid` to record which Google account authorized the connection. Posebook always requests the `contacts` scope, so **Sync Contacts** can be turned on later; Sync Contacts stays off until it is selected, and turning it on asks Google again if the permission was declined. Posebook records the permissions Google grants: calendar events synchronize only while `calendar.events` is granted, contacts only while `contacts` is granted, and a connection whose grant lacks `calendar.events` is refused.
 
 External OAuth apps in **Testing** generally receive refresh tokens that expire after seven days for these scopes. Before relying on production sync, publish the consent screen and complete any Google-required verification. See Google's [OAuth production readiness guidance](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance). Token revocation or expiry requires reconnecting in Posebook.
 
@@ -47,6 +47,14 @@ Invitation descriptions also include the venue name, address, and Google Maps li
 Google invitations are explicitly requested transactional booking notifications. Recipients' Google Calendar settings can require accepting an invitation before it appears in their personal calendar. No SMS, automated reminder campaign, or account directory is introduced.
 
 The event uses saved booking times and the program's time zone. In program **Settings > Details**, set **Calendar invitation lead time (minutes)** to a whole number of 0 or greater, defaulting to 0. With 15 minutes configured, a 10:00 session's Google invitation starts at 9:45; its description states the actual session start. The session's stored times, calendar, attendance deadlines, and booking history do not move. Google event end times stay unchanged; without a session end time, the fallback remains one hour after the actual session start, not the earlier invitation start. Changing the lead time queues updates for all upcoming bookings, including dated time exceptions. Rescheduling preserves the original Google event ID, including organizer participant replacements. Periodic reconciliation updates current contact/tagging information without sending unchanged events again.
+
+## Sync Contacts
+
+Select **Sync Contacts** when connecting a program, or on its Google Calendar page, to add the program's roster to the connecting organizer's Google Contacts. Google asks for permission to manage contacts if it was not granted; Sync Contacts stays off until it is. Program coordinators, venue coordinators, and models become contacts, except the connecting organizer. Each contact gets a "Posebook: *Program*" label, and coordinators also get "Posebook: *Program* Coordinators". Labels follow program renames, and inactive programs keep theirs.
+
+Contacts include the name, public name as a nickname, email, phone, gender, Instagram profile link, and the first profile photo. Private notes and per-program public name overrides are never sent. A person in several programs connected by the same Google account is one contact with several labels. Posebook only changes contacts it created and only the fields it owns; edits made in Google to those fields are overwritten on the next update, and Posebook never reads contacts back.
+
+Turning **Sync Contacts** off, a person leaving the program, or their account being deactivated removes the program's labels from the contact; a contact with no Posebook labels left is deleted. A contact deleted in Google is recreated the next time Posebook updates it. The program's Google Calendar page shows the count of contact changes awaiting synchronization alongside calendar changes.
 
 ## Monitor and Disconnect
 

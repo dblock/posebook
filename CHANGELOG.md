@@ -186,4 +186,5 @@
 - [#203](https://github.com/dblock/posebook/pull/203): Add a one-minute promo video to the README, with its sources, captured inputs, and rebuild steps in `artwork/promo` - [@dblock](https://github.com/dblock).
 - [#204](https://github.com/dblock/posebook/pull/204): Update `kotoshu` to 1.0.9 and `lutaml-model` to 0.8.194, which allow `rubyzip` 3.7.0, fixing a `rubyzip` path traversal vulnerability - [@dblock](https://github.com/dblock).
 - [#205](https://github.com/dblock/posebook/pull/205): Add a Sync Calendar option to Google Calendar connections that cancels upcoming events when turned off and restores them when turned back on - [@dblock](https://github.com/dblock).
+- [#206](https://github.com/dblock/posebook/pull/206): Add a Sync Contacts option to Google Calendar connections that adds program coordinators and models to the connecting organizer's Google Contacts with per-program labels - [@dblock](https://github.com/dblock).
 - Your contribution here.

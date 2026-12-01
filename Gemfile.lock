@@ -200,6 +200,8 @@ GEM
       multi_json (~> 1.21, >= 1.21.2)
       representable (~> 3.3, >= 3.3.1)
       retriable (>= 3.1, < 5.0)
+    google-apis-people_v1 (0.43.0)
+      google-apis-core (>= 0.15.0, < 2.a)
     google-cloud-env (2.4.1)
       base64 (~> 0.2)
       faraday (>= 1.0, < 3.a)
@@ -599,6 +601,7 @@ DEPENDENCIES
   danger-pr-comment (~> 0.3)
   delayed_job_mongoid (~> 3.0)
   google-apis-calendar_v3 (~> 0.58)
+  google-apis-people_v1 (~> 0.43)
   mongoid (~> 9.1, >= 9.1.2)
   mongoid-grid_fs (~> 2.6)
   mongoid-history (~> 0.9)
@@ -689,6 +692,7 @@ CHECKSUMS
   globalid (1.4.0) sha256=037f12fbf1d9d7a014d501c2d5c77356fd4ddd96d7a7991d6700bba96706f427
   google-apis-calendar_v3 (0.58.0) sha256=227ef78164a0efc53ddcba4a09b690013893a16e6cbe560753d78396cc58a735
   google-apis-core (1.4.1) sha256=96b3ff67fbcebe13f90f600490f26c97eb9763ed9f92b1adf8cd33732009b494
+  google-apis-people_v1 (0.43.0) sha256=115c2999b32fe6b9fad62b9b1500bfc47785daacb059dbb51b0e79c0553b628d
   google-cloud-env (2.4.1) sha256=987cc58afc50ce2903128ab4dcd442159be4457246b8137e41d49d5c3fc590dd
   google-logging-utils (0.2.2) sha256=ad2436ef22e918e2b1c3ad2bbaf5949f42f5389d49fd37e41b43bbdd3068e27c
   googleauth (1.17.7) sha256=9db21857ddbe055a8b0d44ddb75d4ceda97511167431e30121c77c25a9ce9fe5

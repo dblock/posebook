@@ -4,10 +4,17 @@
   <% if @connection&.enabled? %>
     <p>Connected calendar: <%= @connection.calendar_id %></p>
     <p><%= @pending_count %> booking changes awaiting synchronization.</p>
+    <% if @connection.sync_contacts? %>
+      <p><%= @pending_contacts %> contact changes awaiting synchronization.</p>
+    <% end %>
     <%= form_with scope: :google_calendar, url: program_google_calendar_path(@program), method: :patch, class: "google-sync-options" do |form| %>
       <p>
         <label><%= form.check_box :sync_calendar, checked: @connection.sync_calendar? %> Sync Calendar</label><br>
         <small>Turning this off cancels upcoming Google Calendar events; past events stay.</small>
+      </p>
+      <p>
+        <label><%= form.check_box :sync_contacts, checked: @connection.sync_contacts? %> Sync Contacts</label><br>
+        <small>Adds models and coordinators to your Google Contacts with a "Posebook: <%= @program.name %>" label. Turning this off removes the contacts Posebook added.</small>
       </p>
       <%= form.submit "Save Sync Options" %>
     <% end %>
@@ -18,6 +25,7 @@
     <%= form_with scope: :google_calendar, url: program_google_calendar_path(@program) do |form| %>
       <p><%= form.label :calendar_id, "Google Calendar ID" %><br><%= form.text_field :calendar_id, value: @connection&.calendar_id, required: true, maxlength: 254 %></p>
       <p><label><%= form.check_box :private_calendar, required: true %> This calendar is private and shared only with authorized organizers.</label></p>
+      <p><label><%= form.check_box :sync_contacts, checked: @connection&.enabled? && @connection.sync_contacts? %> Sync Contacts</label><br><small>Adds this program's roster to your Google Contacts.</small></p>
       <%= form.submit @connection&.enabled? ? "Reconnect Google Calendar" : "Connect Google Calendar" %>
     <% end %>
   <% else %>

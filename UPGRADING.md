@@ -1,5 +1,9 @@
 # Upgrading
 
+## Google Calendar Permissions
+
+Google Calendar connections now record the permissions Google granted, and calendar synchronization requires the recorded `calendar.events` permission. Before serving this version, run `bundle exec rake google_calendar:backfill_scopes` using the new application image and the production `MONGODB_URI`. The command runs explicitly, not at startup. It records `calendar.events` and `calendar.calendarlist.readonly` for connections saved without recorded permissions, which could only have been connected with them; connections with recorded permissions are unchanged, and the command is safe to repeat. Contacts permission is not recorded for existing connections, so turning on **Sync Contacts** asks Google for it. Do not start the new web or worker until the command succeeds, because connections without recorded calendar permission neither queue nor deliver calendar changes.
+
 ## Coordinator Booking Emails
 
 Coordinators now receive **Coordinator New Booking**, **Coordinator Booking Changed**, **Coordinator Booking Canceled**, and **Coordinator Attendance Confirmation Cleared** emails instead of the participant-addressed **Booking Created**, **Booking Changed**, **Booking Canceled**, and **Attendance Confirmation Cleared** messages. Existing admin, venue, and program template edits or disabled settings for the participant templates no longer apply to coordinators; review the new coordinator templates in **Settings > Notifications** and reapply any edits or disabled states there. These coordinator emails honor each coordinator's **Coordinator Alerts** preference. Notices queued before the upgrade still deliver with their original template. No database migration is required.
