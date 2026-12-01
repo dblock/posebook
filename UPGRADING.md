@@ -1,8 +1,12 @@
 # Upgrading
 
-## Google Calendar Permissions
+## Google Contacts
 
-Google Calendar connections now record the permissions Google granted, and calendar synchronization requires the recorded `calendar.events` permission. Before serving this version, run `bundle exec rake google_calendar:backfill_scopes` using the new application image and the production `MONGODB_URI`. The command runs explicitly, not at startup. It records `calendar.events` and `calendar.calendarlist.readonly` for connections saved without recorded permissions, which could only have been connected with them; connections with recorded permissions are unchanged, and the command is safe to repeat. Contacts permission is not recorded for existing connections, so turning on **Sync Contacts** asks Google for it. Do not start the new web or worker until the command succeeds, because connections without recorded calendar permission neither queue nor deliver calendar changes.
+Google Calendar connections gain separate **Sync Calendar** and **Sync Contacts** options. Existing connections keep calendar synchronization on and contacts off; nothing is written to Google Contacts until an organizer selects **Sync Contacts** and grants the additional `contacts` permission. Existing connections do not record the authorizing Google account until they reconnect, which turning on **Sync Contacts** does. To offer contacts, enable the **Google People API** in the Google Cloud project that owns the OAuth client and add the `contacts` scope to the consent screen, completing any Google verification it requires; see [Google Calendar Setup](docs/google-calendar.md).
+
+Google Calendar connections now record the permissions Google granted, and calendar synchronization requires the recorded `calendar.events` permission. Before serving this version, run `bundle exec rake google_calendar:backfill_scopes` using the new application image and the production `MONGODB_URI`. The command runs explicitly, not at startup. It records `calendar.events` and `calendar.calendarlist.readonly` for connections saved without recorded permissions, which could only have been connected with them; connections with recorded permissions are unchanged, and the command is safe to repeat. Do not start the new web or worker until the command succeeds, because connections without recorded calendar permission neither queue nor deliver calendar changes.
+
+Deploy web and worker at the same version. Contact delivery, cleanup, and the daily contact check run on the existing `calendar` queue, so no `JOB_QUEUES` change is required. Normal startup creates the indexes for contacts, contact labels, contact cleanups, and system events and the scope backfill above is the only data migration. System events expire after 90 days and appear to system admins under **Admin**, **Events**. The Privacy Policy covers Google Contacts; review hosted copies of it if you have customized it.
 
 ## Coordinator Booking Emails
 

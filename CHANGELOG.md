@@ -191,4 +191,5 @@
 - [#209](https://github.com/dblock/posebook/pull/209): Remove Google contacts after disconnecting, turning contacts off, or connecting a different account, and restore contacts and labels deleted in Google daily - [@dblock](https://github.com/dblock).
 - [#210](https://github.com/dblock/posebook/pull/210): Show Google contact sync failures next to people and on the connection page, and record system events with an errors filter - [@dblock](https://github.com/dblock).
 - [#219](https://github.com/dblock/posebook/pull/219): Record failed Google Calendar deliveries, their recoveries, and failed background jobs as system events - [@dblock](https://github.com/dblock).
+- [#211](https://github.com/dblock/posebook/pull/211): Document what coordinators may sync to Google Contacts in the Privacy Policy, account guide, and upgrade notes - [@dblock](https://github.com/dblock).
 - Your contribution here.
