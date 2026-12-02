@@ -32,7 +32,7 @@ module Api
     mount Api::Endpoints::RootEndpoint
     mount Api::Endpoints::ProgramsEndpoint
     mount Api::Endpoints::VenuesEndpoint
-    mount Api::Endpoints::ParticipantsEndpoint
+    mount Api::Endpoints::MembershipsEndpoint
     mount Api::Endpoints::UsersEndpoint
     mount Api::Endpoints::BookingsEndpoint
     mount Api::Endpoints::PhotosEndpoint

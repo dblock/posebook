@@ -2,14 +2,15 @@
 
 module Api
   module Presenters
-    # A participant's membership in a program the token's user manages. Contact details are on the linked person.
-    class ParticipantPresenter < Base
+    # A user's membership in a program the token's user manages, as a participant, a coordinator, or both. Contact
+    # details are on the linked user; the participant fields keep their defaults on a coordinator-only membership.
+    class ProgramMembershipPresenter < Base
       represents ProgramMembership, exclude: {
-        program_id: 'The program is in the path and the program link.',
-        roles: 'Always includes participant; coordinators are not listed.'
+        program_id: 'The program is in the path and the program link.'
       }
 
       field :user_id, 'User ID.'
+      field :roles, 'Roles in the program: participant, program_coordinator, or both.'
       field :display_name_override, 'Display name in this program, if it differs from the public name.'
       field :participant_paused, 'Whether booking is paused.'
       field :participant_pause_reason, 'Why booking is paused, if it is.'
@@ -21,11 +22,19 @@ module Api
       field :created_at, 'Joined.'
       field :updated_at, 'Last updated.'
 
-      link(:self) { |opts| api_url(opts, "/programs/#{represented.program_id}/participants/#{represented.id}") }
+      link(:self) { |opts| api_url(opts, "/programs/#{represented.program_id}/memberships/#{represented.id}") }
       link(:user) { |opts| api_url(opts, "/users/#{represented.user_id}") }
       link(:program) { |opts| api_url(opts, "/programs/#{represented.program_id}") }
-      link(:alternate) do |opts|
-        web_link(opts, "/programs/#{represented.program_id}/participants/#{represented.id}/edit")
+      link(:alternate) { |opts| web_link(opts, web_path) }
+
+      private
+
+      # Participants are edited on the web; coordinators are listed with the program's other coordinators.
+      def web_path
+        program = "/programs/#{represented.program_id}"
+        return "#{program}/coordinators" unless represented.roles.include?('participant')
+
+        "#{program}/participants/#{represented.id}/edit"
       end
     end
   end

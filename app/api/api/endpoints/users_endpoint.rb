@@ -2,17 +2,17 @@
 
 module Api
   module Endpoints
-    # GET /api/current_user redirects to the token's user; GET /api/users/:id serves that user and the people who take
-    # part in or booked programs it manages.
+    # GET /api/current_user redirects to the token's user; GET /api/users/:id serves that user and the people who are
+    # members of or booked programs it manages.
     class UsersEndpoint < Grape::API
       extend Resources
 
-      # The user with the given ID, if it is the token's user or takes part in or booked a program the user manages.
+      # The user with the given ID, if it is the token's user or is a member of or booked a program the user manages.
       def self.records(user, id)
         return User.where(id: user.id) if id == user.id.to_s
 
         programs = Program.managed_by(user).distinct(:_id)
-        linked = ProgramMembership.participants.exists?(:program_id.in => programs, user_id: id) ||
+        linked = ProgramMembership.exists?(:program_id.in => programs, user_id: id) ||
                  Booking.exists?(:program_id.in => programs, user_id: id)
         linked ? User.where(id:) : User.none
       end

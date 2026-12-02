@@ -181,7 +181,7 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
-  describe 'participants' do
+  describe 'memberships' do
     let(:membership) do
       model = create_user(name: 'Api Model', display_name: 'Model', phone: '+12125550123', gender: 'female')
       grant_participant_access(program, model).tap { it.update!(notes: 'Prefers mornings') }
@@ -189,13 +189,29 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
 
     before { membership }
 
-    it 'lists participants of a managed program and links each to their contact details' do
-      participants = client.programs._embedded.programs.first._links.participants._resource
-      expect(participants._links.self._url).to eq("http://www.example.com/api/programs/#{program.id}/participants")
-      expect(participants._embedded.participants.size).to eq(1)
-      participant = participants._embedded.participants.first
-      expect(participant.to_h.slice('notes', 'user_id'))
-        .to eq('notes' => 'Prefers mornings', 'user_id' => membership.user_id.to_s)
+    it 'lists coordinators and participants of a managed program by joining date, filtered by role' do
+      memberships = client.programs._embedded.programs.first._links.memberships._resource
+      expect(memberships._links.self._url).to eq("http://www.example.com/api/programs/#{program.id}/memberships")
+      coordinator_membership, participant = memberships._embedded.memberships
+      expect(coordinator_membership.to_h.slice('user_id', 'roles'))
+        .to eq('user_id' => coordinator.id.to_s, 'roles' => ['program_coordinator'])
+      expect(coordinator_membership._links.alternate._url)
+        .to eq("http://www.example.com/programs/#{program.id}/coordinators")
+      expect(participant._links.alternate._url)
+        .to eq("http://www.example.com/programs/#{program.id}/participants/#{membership.id}/edit")
+      page = api_get("/programs/#{program.id}/memberships", role: 'participant')
+      expect(page['_embedded']['memberships'].pluck('id')).to eq([membership.id.to_s])
+      expect(page['_links']['self']['href']).to include('role=participant')
+      api_get("/programs/#{program.id}/memberships", role: 'admin')
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it 'links each membership to its program and its user' do
+      participant = api_get("/programs/#{program.id}/memberships",
+                            role: 'participant')['_embedded']['memberships'].first
+      expect(participant.slice('notes', 'user_id', 'roles'))
+        .to eq('notes' => 'Prefers mornings', 'user_id' => membership.user_id.to_s, 'roles' => ['participant'])
+      participant = client.programs._embedded.programs.first._links.memberships._resource._embedded.memberships.last
       expect(participant._links.program._url).to eq("http://www.example.com/api/programs/#{program.id}")
       user = participant._links.user._resource
       expect(user.to_h.slice('name', 'email', 'phone', 'gender', 'active'))
@@ -207,11 +223,14 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
       expect(user._links.alternate._url).to eq("http://www.example.com/participants/#{membership.user_id}")
     end
 
-    it 'finds participants by program slug and hides people and programs outside the managed scope' do
-      expect(api_get("/programs/#{program.slug}/participants/#{membership.id}")['notes']).to eq('Prefers mornings')
+    it 'finds memberships by program slug and hides users and programs outside the managed scope' do
+      expect(api_get("/programs/#{program.slug}/memberships/#{membership.id}")['notes']).to eq('Prefers mornings')
+      other = create_user(name: 'Api Co-Coordinator')
+      grant_coordinator_access(program, other)
+      expect(api_get("/users/#{other.id}")['name']).to eq('Api Co-Coordinator')
       api_get("/users/#{create_user(name: 'Api Stranger').id}")
       expect(response).to have_http_status(:not_found)
-      api_get("/programs/#{create_program.id}/participants")
+      api_get("/programs/#{create_program.id}/memberships")
       expect(response).to have_http_status(:not_found)
     end
 
@@ -317,8 +336,8 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
     expect(response).to have_http_status(:ok)
     expect(json['basePath']).to eq('/api')
     expect(json['paths'].keys).to contain_exactly('/', '/current_user', '/programs', '/programs/{id}', '/venues',
-                                                  '/venues/{id}', '/programs/{program_id}/participants',
-                                                  '/programs/{program_id}/participants/{id}', '/users/{id}',
+                                                  '/venues/{id}', '/programs/{program_id}/memberships',
+                                                  '/programs/{program_id}/memberships/{id}', '/users/{id}',
                                                   '/programs/{program_id}/bookings',
                                                   '/programs/{program_id}/bookings/{id}',
                                                   '/programs/{program_id}/photos', '/programs/{program_id}/photos/{id}',
