@@ -35,11 +35,13 @@ module Api
         end
 
         # Exposes a stored field, or a computed method with `type:`, with its OpenAPI type inferred from the model.
-        # `from:` reads a stored field through a method that filters it or fills in a default.
+        # `from:` reads a stored field through a method, or a lambda taking the record, that filters it or fills in a
+        # default; a nil result leaves the field out.
         def field(name, desc, as: name, type: nil, from: name)
           stored = model.fields[name.to_s]
           type ||= stored&.type || raise(ArgumentError, "#{model}.#{name} is not a field; pass type:.")
-          property as, getter: ->(represented:, **) { Base.serialize(represented.public_send(from)) },
+          read = from.to_proc
+          property as, getter: ->(represented:, **) { Base.serialize(read.call(represented)) },
                        field: name.to_s,
                        documentation: { type: SWAGGER_TYPES.fetch(type), is_array: type == ::Array, desc: }
         end

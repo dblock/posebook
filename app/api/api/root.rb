@@ -30,11 +30,10 @@ module Api
     before { authenticate! unless request.path_info.start_with?('/docs') }
 
     mount Api::Endpoints::RootEndpoint
-    mount Api::Endpoints::UserEndpoint
     mount Api::Endpoints::ProgramsEndpoint
     mount Api::Endpoints::VenuesEndpoint
     mount Api::Endpoints::ParticipantsEndpoint
-    mount Api::Endpoints::PeopleEndpoint
+    mount Api::Endpoints::UsersEndpoint
     mount Api::Endpoints::BookingsEndpoint
     mount Api::Endpoints::PhotosEndpoint
 

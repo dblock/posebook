@@ -9,7 +9,7 @@ module Api
         roles: 'Always includes participant; coordinators are not listed.'
       }
 
-      field :user_id, 'Person ID.'
+      field :user_id, 'User ID.'
       field :display_name_override, 'Display name in this program, if it differs from the public name.'
       field :participant_paused, 'Whether booking is paused.'
       field :participant_pause_reason, 'Why booking is paused, if it is.'
@@ -22,7 +22,7 @@ module Api
       field :updated_at, 'Last updated.'
 
       link(:self) { |opts| api_url(opts, "/programs/#{represented.program_id}/participants/#{represented.id}") }
-      link(:person) { |opts| api_url(opts, "/people/#{represented.user_id}") }
+      link(:user) { |opts| api_url(opts, "/users/#{represented.user_id}") }
       link(:program) { |opts| api_url(opts, "/programs/#{represented.program_id}") }
       link(:alternate) do |opts|
         web_link(opts, "/programs/#{represented.program_id}/participants/#{represented.id}/edit")

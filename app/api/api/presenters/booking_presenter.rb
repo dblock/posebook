@@ -2,7 +2,7 @@
 
 module Api
   module Presenters
-    # A booking in a program the token's user manages. The participant is on the linked person.
+    # A booking in a program the token's user manages. The participant is the linked user.
     class BookingPresenter < Base
       represents Booking, exclude: {
         program_id: 'The program is in the path and the program link.',
@@ -10,7 +10,7 @@ module Api
         attendance_changes: 'Attendance history; shown on the web booking page.'
       }
 
-      field :user_id, 'Person ID.'
+      field :user_id, 'User ID.'
       field :status, 'confirmed, canceled, or rescheduled.'
       field :display_status, 'Status as shown on the web, such as Booked, Confirmed, or Completed.', type: String
       field :date, 'Session date in the program time zone.'
@@ -30,7 +30,7 @@ module Api
       field :updated_at, 'Last updated.'
 
       link(:self) { |opts| api_url(opts, "/programs/#{represented.program_id}/bookings/#{represented.id}") }
-      link(:person) { |opts| api_url(opts, "/people/#{represented.user_id}") }
+      link(:user) { |opts| api_url(opts, "/users/#{represented.user_id}") }
       link(:program) { |opts| api_url(opts, "/programs/#{represented.program_id}") }
       link(:previous) do |opts|
         api_url(opts, "/programs/#{represented.program_id}/bookings/#{represented.previous_booking_id}") if

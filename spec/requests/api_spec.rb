@@ -31,16 +31,16 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
       api.connection(default: false) do |conn|
         conn.request :hal_json
         conn.response :hal_json, content_type: /\bjson$/
+        conn.response :follow_redirects
         conn.adapter :rack, Rails.application
       end
     end
   end
 
-  it 'navigates from the root to the user and managed programs through HAL links' do
+  it 'navigates from the root to the current user and managed programs through HAL links' do
     api = client
     expect(api._links.self._url).to eq('http://www.example.com/api')
-    expect(api.user.name).to eq('Api Coordinator')
-    expect(api.user._links.profile._url).to eq('http://www.example.com/profile')
+    expect(api.current_user.name).to eq('Api Coordinator')
     programs = api.programs._embedded.programs
     expect(programs.map(&:name)).to eq(['Api Figure Drawing'])
     expect(programs.first.pay).to eq('25.0')
@@ -48,21 +48,41 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
     expect(programs.first.venue_id).to eq(program.venue_id.to_s)
     expect(programs.first.available_weekdays).to eq(program.available_weekdays)
     expect(Time.iso8601(programs.first.created_at)).to be_within(1.second).of(program.created_at)
-    expect(api.user.roles).to eq([])
-    expect(api.user.to_h.keys).not_to include('password_digest', 'session_version')
     expect(programs.first._links.alternate._url).to eq("http://www.example.com/programs/#{program.slug}")
     expect(api.program(id: program.slug).name).to eq('Api Figure Drawing')
     expect(api.program(id: program.id.to_s)._links.self._url).to eq("http://www.example.com/api/programs/#{program.id}")
   end
 
+  it 'redirects the current user to their user resource' do
+    get '/api/current_user', headers: { 'Authorization' => "Bearer #{token.secret}" }
+    expect(response).to have_http_status(:found)
+    expect(response.headers['Location']).to eq("http://www.example.com/api/users/#{coordinator.id}")
+    expect(json).to eq('_links' => { 'user' => { 'href' => "http://www.example.com/api/users/#{coordinator.id}" } })
+    api_get('/current_user', secret: nil)
+    expect(response).to have_http_status(:unauthorized)
+    api_get('/user')
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it 'serves your own user with account settings at its one URL' do
+    api = client
+    account = api.current_user._resource
+    expect(account._links.self._url).to eq("http://www.example.com/api/users/#{coordinator.id}")
+    expect(account._links.alternate._url).to eq('http://www.example.com/profile')
+    expect(api.user(id: coordinator.id.to_s).email).to eq(coordinator.email)
+    expect(account.to_h.slice('roles', 'booking_reminders_enabled'))
+      .to eq('roles' => [], 'booking_reminders_enabled' => true)
+    expect(account.to_h.keys).not_to include('password_digest', 'session_version')
+  end
+
   it 'serves HAL for the v1 media type, defaults to v1, and rejects unknown versions' do
     [media_type, 'application/vnd.posebook-v1+hal+json', 'application/hal+json', nil].each do |accept|
-      body = api_get('/user', accept:)
+      body = api_get("/users/#{coordinator.id}", accept:)
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq('application/hal+json')
-      expect(body['_links']['self']['href']).to eq('http://www.example.com/api/user')
+      expect(body['_links']['self']['href']).to eq("http://www.example.com/api/users/#{coordinator.id}")
     end
-    body = api_get('/user', accept: 'application/vnd.posebook-v2+json')
+    body = api_get("/users/#{coordinator.id}", accept: 'application/vnd.posebook-v2+json')
     expect(response).to have_http_status(:not_acceptable)
     expect(body).to eq('error' => 'This API version is not supported. Request application/vnd.posebook-v1+json.')
   end
@@ -91,15 +111,15 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
   end
 
   it 'revalidates unchanged resources with ETags' do
-    api_get('/user')
+    api_get("/users/#{coordinator.id}")
     etag = response.headers['ETag']
     expect(response.headers['Cache-Control']).to include('private', 'must-revalidate')
-    get '/api/user', headers: { 'Authorization' => "Bearer #{token.secret}", 'Accept' => media_type,
-                                'If-None-Match' => etag }
+    get "/api/users/#{coordinator.id}", headers: { 'Authorization' => "Bearer #{token.secret}", 'Accept' => media_type,
+                                                   'If-None-Match' => etag }
     expect(response).to have_http_status(:not_modified)
     coordinator.update!(display_name: 'Renamed')
-    get '/api/user', headers: { 'Authorization' => "Bearer #{token.secret}", 'Accept' => media_type,
-                                'If-None-Match' => etag }
+    get "/api/users/#{coordinator.id}", headers: { 'Authorization' => "Bearer #{token.secret}", 'Accept' => media_type,
+                                                   'If-None-Match' => etag }
     expect(response).to have_http_status(:ok)
   end
 
@@ -177,28 +197,31 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
       expect(participant.to_h.slice('notes', 'user_id'))
         .to eq('notes' => 'Prefers mornings', 'user_id' => membership.user_id.to_s)
       expect(participant._links.program._url).to eq("http://www.example.com/api/programs/#{program.id}")
-      person = participant._links.person._resource
-      expect(person.to_h.slice('name', 'email', 'phone', 'gender', 'active'))
+      user = participant._links.user._resource
+      expect(user.to_h.slice('name', 'email', 'phone', 'gender', 'active'))
         .to eq('name' => 'Api Model', 'email' => membership.user.email, 'phone' => '+12125550123', 'gender' => 'female',
                'active' => true)
-      expect(person.to_h.keys).not_to include('roles', 'pending_email', 'password_digest', 'booking_reminders_enabled')
+      expect(user.to_h.keys).not_to include('roles', 'pending_email', 'email_verified_at', 'password_digest',
+                                            'booking_reminders_enabled', 'application_reminders_enabled',
+                                            'coordinator_notifications_enabled')
+      expect(user._links.alternate._url).to eq("http://www.example.com/participants/#{membership.user_id}")
     end
 
     it 'finds participants by program slug and hides people and programs outside the managed scope' do
       expect(api_get("/programs/#{program.slug}/participants/#{membership.id}")['notes']).to eq('Prefers mornings')
-      [create_user(name: 'Api Stranger'), coordinator].each do |user|
-        api_get("/people/#{user.id}")
-        expect(response).to have_http_status(:not_found)
-      end
+      api_get("/users/#{create_user(name: 'Api Stranger').id}")
+      expect(response).to have_http_status(:not_found)
       api_get("/programs/#{create_program.id}/participants")
       expect(response).to have_http_status(:not_found)
     end
 
-    it 'shows an Instagram handle only when the person allows tagging' do
+    it "shows another user's Instagram handle only when they allow tagging, and always your own" do
       membership.user.update!(instagram_handle: 'api_model', instagram_tagging_allowed: true)
-      expect(api_get("/people/#{membership.user_id}")['instagram_handle']).to eq('api_model')
+      expect(api_get("/users/#{membership.user_id}")['instagram_handle']).to eq('api_model')
       membership.user.update!(instagram_tagging_allowed: false)
-      expect(api_get("/people/#{membership.user_id}")).not_to have_key('instagram_handle')
+      expect(api_get("/users/#{membership.user_id}")).not_to have_key('instagram_handle')
+      coordinator.update!(instagram_handle: 'api_coordinator', instagram_tagging_allowed: false)
+      expect(api_get("/users/#{coordinator.id}")['instagram_handle']).to eq('api_coordinator')
     end
   end
 
@@ -231,7 +254,7 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
       expect(ids(api_get("/programs/#{program.id}/bookings"))).to eq([later.id.to_s])
     end
 
-    it 'lists all bookings newest first and links each to its booked person and program' do
+    it 'lists all bookings newest first and links each to its booked user and program' do
       past, soon, later = bookings
       all = api_get("/programs/#{program.slug}/bookings", when: 'all')
       expect(ids(all)).to eq([later, soon, past].map { it.id.to_s })
@@ -239,7 +262,7 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
       expect(booking.slice('status', 'display_status', 'starts_at'))
         .to eq('status' => 'confirmed', 'display_status' => 'Completed', 'starts_at' => past.starts_at.as_json)
       expect(booking.keys).not_to include('time_changes', 'attendance_changes', 'lock_version', 'program_id')
-      get booking['_links']['person']['href'], headers: { 'Authorization' => "Bearer #{token.secret}" }
+      get booking['_links']['user']['href'], headers: { 'Authorization' => "Bearer #{token.secret}" }
       expect(json['name']).to eq('Booked Model')
       expect(api_get("/programs/#{program.id}/bookings/#{soon.id}")['_links']['program']['href'])
         .to eq("http://www.example.com/api/programs/#{program.id}")
@@ -279,12 +302,12 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
       model = create_user(name: 'Photo Model')
       grant_participant_access(program, model)
       profile = [true, false].map { model.profile_photos.create!(public: it) }
-      page = api_get("/people/#{model.id}/photos")
+      page = api_get("/users/#{model.id}/photos")
       expect(photo_ids(page)).to eq(profile.map { it.id.to_s })
       expect(page['_links'].keys).to contain_exactly('self', 'first')
-      expect(api_get("/people/#{model.id}/photos/#{profile.last.id}")['_links']['image']['href'])
+      expect(api_get("/users/#{model.id}/photos/#{profile.last.id}")['_links']['image']['href'])
         .to eq("http://www.example.com/participants/#{model.id}/photos/#{profile.last.id}")
-      api_get("/people/#{model.id}/photos/#{BSON::ObjectId.new}")
+      api_get("/users/#{model.id}/photos/#{BSON::ObjectId.new}")
       expect(response).to have_http_status(:not_found)
     end
   end
@@ -293,14 +316,14 @@ RSpec.describe 'API', :aggregate_failures, :database, type: :request do
     get '/api/docs'
     expect(response).to have_http_status(:ok)
     expect(json['basePath']).to eq('/api')
-    expect(json['paths'].keys).to contain_exactly('/', '/user', '/programs', '/programs/{id}', '/venues',
+    expect(json['paths'].keys).to contain_exactly('/', '/current_user', '/programs', '/programs/{id}', '/venues',
                                                   '/venues/{id}', '/programs/{program_id}/participants',
-                                                  '/programs/{program_id}/participants/{id}', '/people/{id}',
+                                                  '/programs/{program_id}/participants/{id}', '/users/{id}',
                                                   '/programs/{program_id}/bookings',
                                                   '/programs/{program_id}/bookings/{id}',
                                                   '/programs/{program_id}/photos', '/programs/{program_id}/photos/{id}',
                                                   '/venues/{venue_id}/photos', '/venues/{venue_id}/photos/{id}',
-                                                  '/people/{person_id}/photos', '/people/{person_id}/photos/{id}')
+                                                  '/users/{user_id}/photos', '/users/{user_id}/photos/{id}')
     expect(json['definitions'].keys).to include('Api_Presenters_ProgramsPresenter', 'Api_Presenters_ProgramPresenter')
     pay = json.dig('definitions', 'Api_Presenters_ProgramPresenter', 'properties', 'pay')
     expect(pay['description']).to eq('Pay, as a decimal string.')

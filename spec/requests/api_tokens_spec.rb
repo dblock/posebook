@@ -55,7 +55,7 @@ RSpec.describe 'API tokens', :aggregate_failures, :database, type: :request do
     delete api_token_path(token)
     expect(response).to redirect_to(security_profile_path(anchor: 'api-tokens'))
     expect(ApiToken.where(id: token.id)).not_to exist
-    get '/api/user', headers: { 'Authorization' => "Bearer #{token.secret}" }
+    get '/api/current_user', headers: { 'Authorization' => "Bearer #{token.secret}" }
     expect(response).to have_http_status(:unauthorized)
   end
 end

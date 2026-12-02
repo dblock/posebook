@@ -2,7 +2,7 @@
 
 module Api
   module Endpoints
-    # Photo metadata for programs, venues, and people, with the same visibility as the web galleries.
+    # Photo metadata for programs, venues, and users, with the same visibility as the web galleries.
     class PhotosEndpoint < Grape::API
       namespace 'programs/:program_id' do
         extend Resources
@@ -28,22 +28,22 @@ module Api
         end
       end
 
-      # Profile photos are embedded in the person, so they come on one page.
-      namespace 'people/:person_id' do
-        params { requires :person_id, type: String, desc: 'Person ID.' }
+      # Profile photos are embedded in the user, so they come on one page.
+      namespace 'users/:user_id' do
+        params { requires :user_id, type: String, desc: 'User ID.' }
         resource :photos do
           helpers do
             def gallery
-              person = PeopleEndpoint.records(current_user, params[:person_id]).find(params[:person_id])
-              PhotoGallery.new(person, current_user).photos
+              user = UsersEndpoint.records(current_user, params[:user_id]).find(params[:user_id])
+              PhotoGallery.new(user, current_user).photos
             end
           end
 
-          desc "A person's profile photos, all of them if you manage a program they participate in, " \
+          desc "A user's profile photos: yours, or all of them if you manage a program they participate in, " \
                'public ones otherwise.', success: Presenters::ProfilePhotosPresenter
           get { present Presenters::Page::Whole.new(gallery), with: Presenters::ProfilePhotosPresenter }
 
-          desc "One of a person's profile photos, by ID.", success: Presenters::ProfilePhotoPresenter
+          desc "One of a user's profile photos, by ID.", success: Presenters::ProfilePhotoPresenter
           params { requires :id, type: String, desc: 'ID.' }
           get ':id' do
             photo = gallery.find { it.id.to_s == params[:id] }
