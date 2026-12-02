@@ -27,8 +27,11 @@ RSpec.describe 'API tokens', :aggregate_failures, :database, type: :request do
     expect(token.digest).to eq(ApiToken.digest_of(secret))
     expect(token.attributes.values.map(&:to_s)).not_to include(secret)
     expect(response.parsed_body.css('table.api-tokens tbody tr td').map(&:text).first).to eq('Laptop')
-    get security_profile_path
+    expect(response.parsed_body.at_css('#api_example').text)
+      .to include('curl http://www.example.com/graphql', "Authorization: Bearer #{secret}")
+    get api_profile_path
     expect(response.body).not_to include(secret)
+    expect(response.parsed_body.at_css('#api_example').text).to include('Bearer $POSEBOOK_API_TOKEN')
     expect(response.parsed_body.at_css('#api_token_secret')).to be_nil
   end
 
@@ -51,7 +54,7 @@ RSpec.describe 'API tokens', :aggregate_failures, :database, type: :request do
     expect(response).to have_http_status(:not_found)
     expect(ApiToken.where(id: other.id)).to exist
     delete api_token_path(token)
-    expect(response).to redirect_to(security_profile_path(anchor: 'api-tokens'))
+    expect(response).to redirect_to(api_profile_path)
     expect(ApiToken.where(id: token.id)).not_to exist
     post '/graphql', params: { query: '{ viewer { id } }' }, headers: { 'Authorization' => "Bearer #{token.secret}" }
     expect(response).to have_http_status(:unauthorized)

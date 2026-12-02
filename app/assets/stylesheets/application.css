@@ -1263,6 +1263,17 @@ tr:has(.participant-note-toggle[open]) + .participant-note-row {
   padding-right: 5.5rem;
 }
 
+.copy-field:has(.copy-button:not([hidden])) textarea {
+  padding-right: 5.5rem;
+}
+
+textarea.api-example {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  white-space: pre;
+  overflow-x: auto;
+}
+
 .copy-field button.copy-button {
   position: absolute;
   top: 0.5rem;

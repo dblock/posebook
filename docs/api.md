@@ -4,7 +4,7 @@ Posebook serves a read-only [GraphQL](https://graphql.org/) API at `POST /graphq
 
 ## Tokens
 
-Create a token on your profile's **Security** tab under **API Tokens**, named after the tool that uses it. The token is shown once; copy it then. Posebook stores only a SHA-256 digest of the secret, so a lost token cannot be recovered; revoke it and create another. Each account can have 20 tokens. A token stops working when it is revoked or when its account's other sessions are signed out: after a password reset, a password or email change, or deactivation. **Last Used** updates at most once a minute.
+Create a token on your profile's **API** tab, named after the tool that uses it. The token is shown once; copy it then. Posebook stores only a SHA-256 digest of the secret, so a lost token cannot be recovered; revoke it and create another. Each account can have 20 tokens. A token stops working when it is revoked or when its account's other sessions are signed out: after a password reset, a password or email change, or deactivation. **Last Used** updates at most once a minute.
 
 Send the token in the `Authorization` header. Requests without a valid token get `401` with a `WWW-Authenticate: Bearer` challenge; browser sessions are never accepted.
 

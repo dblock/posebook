@@ -1,6 +1,13 @@
 <% new_token = @api_token if @api_token&.persisted? -%>
 <% tokens = ApiToken.for_user(@user).to_a -%>
-<p>Tokens let your own tools, such as a texting assistant on your computer, read what you can see through the Posebook GraphQL API at <code>/graphql</code>. Tokens can't change anything. They stop working when your password or email changes. Revoke a token you no longer use.</p>
+<% example = <<~SH.chomp
+  curl #{graphql_url} \\
+    -H "Authorization: Bearer #{new_token&.secret || "$POSEBOOK_API_TOKEN"}" \\
+    -H "Content-Type: application/json" \\
+    -d '{"query": "{ viewer { name } programs { nodes { name } } }"}'
+SH
+-%>
+<p>Tokens let your own tools, such as a texting assistant on your computer, read what you can see through the Posebook <%= link_to "GraphQL API", "https://github.com/dblock/posebook/blob/master/docs/api.md", target: "_blank", rel: "noopener noreferrer" %>. Tokens can't change anything. They stop working when your password or email changes. Revoke a token you no longer use.</p>
 <% if new_token %>
   <p>Copy this token now; it will not be shown again. Keep it private: anyone with it can act as you.</p>
   <p><%= label_tag :api_token_secret, "New API Token" %><span class="copy-field"><%= text_field_tag :api_token_secret, new_token.secret, readonly: true, autocomplete: "off" %><%= copy_button(target: "api_token_secret", label: "API token") %></span></p>
@@ -31,3 +38,6 @@
   <p><%= form.label :name, "Token Name" %><br><%= form.text_field :name, required: true, maxlength: 100, placeholder: "Laptop" %></p>
   <%= form.submit "Create API Token" %>
 <% end %>
+<h2 id="api-example-heading">Example</h2>
+<p><%= new_token ? "Run this command to try your new token." : "Set POSEBOOK_API_TOKEN to a token, then run this command." %></p>
+<p><span class="copy-field"><%= text_area_tag :api_example, example, readonly: true, rows: 4, class: "api-example", aria: { labelledby: "api-example-heading" } %><%= copy_button(target: "api_example", label: "example command") %></span></p>

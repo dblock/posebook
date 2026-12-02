@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 resource(:profile, only: %i[show edit update]) do
+  get :api
   get :security
   get :bookings
   get :history

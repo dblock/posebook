@@ -17,6 +17,8 @@ class ProfilesController < ApplicationController
 
   def details = redirect_to(profile_path)
 
+  def api; end
+
   def security; end
 
   def notifications; end

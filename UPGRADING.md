@@ -6,7 +6,7 @@ A program's Google settings page moved from `/programs/:slug/google_calendar` to
 
 ## API
 
-Posebook now serves a token-authenticated GraphQL API at `/graphql`; see [API](docs/api.md). Startup creates the `api_tokens` indexes and program and venue name, program membership, and booking end-time indexes used by API paging. No migration is required, and no API tokens exist until users create them on **Profile > Security**. Proxies must pass the `Authorization` header to the application.
+Posebook now serves a token-authenticated GraphQL API at `/graphql`; see [API](docs/api.md). Startup creates the `api_tokens` indexes and program and venue name, program membership, and booking end-time indexes used by API paging. No migration is required, and no API tokens exist until users create them on **Profile > API**. Proxies must pass the `Authorization` header to the application.
 
 ## Google Contacts
 
