@@ -199,4 +199,5 @@
 - [#216](https://github.com/dblock/posebook/pull/216): Add program bookings to the API, upcoming by default, with past and all filters and stable cursors - [@dblock](https://github.com/dblock).
 - [#217](https://github.com/dblock/posebook/pull/217): Add program, venue, and profile photo metadata to the API, linked to their images - [@dblock](https://github.com/dblock).
 - [#218](https://github.com/dblock/posebook/pull/218): Keep calendar connections, notification defaults, and audit, participation, and system event logs out of the API - [@dblock](https://github.com/dblock).
+- [#224](https://github.com/dblock/posebook/pull/224): List API venues from memberships without loading coordinated venues and managed programs separately - [@dblock](https://github.com/dblock).
 - Your contribution here.

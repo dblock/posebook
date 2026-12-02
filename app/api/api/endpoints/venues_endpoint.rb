@@ -5,8 +5,13 @@ module Api
     class VenuesEndpoint < Grape::API
       extend Resources
 
+      # Programs at coordinated venues are already covered, so only directly coordinated programs add venues.
       def self.records(user)
-        Venue.where(:id.in => Venue.coordinated_by(user).distinct(:_id) + Program.managed_by(user).distinct(:venue_id))
+        return Venue.all if user.system_admin?
+
+        venues = VenueMembership.coordinators.where(user_id: user.id).distinct(:venue_id)
+        programs = ProgramMembership.coordinators.where(user_id: user.id).distinct(:program_id)
+        Venue.where(:id.in => venues + Program.where(:id.in => programs).distinct(:venue_id))
       end
 
       scoped_resource :venues, item: Presenters::VenuePresenter,
