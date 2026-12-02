@@ -1,5 +1,9 @@
 # Upgrading
 
+## Google Sync
+
+A program's Google settings page moved from `/programs/:slug/google_calendar` to `/programs/:slug/google_sync`, under **Settings > Google Sync**; replace saved links. The OAuth redirect URI `/google_calendar/callback` is unchanged, so no Google Cloud Console change is required.
+
 ## Google Contacts
 
 Google Calendar connections gain separate **Sync Calendar** and **Sync Contacts** options. Existing connections keep calendar synchronization on and contacts off; nothing is written to Google Contacts until an organizer selects **Sync Contacts**, which reconnects to grant the `contacts` permission and record the authorizing Google account. To offer contacts, enable the **Google People API** in the Google Cloud project that owns the OAuth client and add the `contacts` scope to the consent screen, completing any Google verification it requires; see [Google Calendar Setup](docs/google-calendar.md).

@@ -1,6 +1,6 @@
 <main>
-  <%= render "programs/navigation", program: @program, active: "google_calendar" %>
-  <h1>Google Calendar</h1>
+  <%= render "programs/navigation", program: @program, active: "google_sync" %>
+  <h1>Google Sync</h1>
   <% if @connection&.enabled? %>
     <p>Connected calendar: <%= @connection.calendar_id %></p>
     <p><%= @pending_count %> booking changes awaiting synchronization.</p>
@@ -15,7 +15,7 @@
         </ul>
       <% end %>
     <% end %>
-    <%= form_with scope: :google_calendar, url: program_google_calendar_path(@program), method: :patch, class: "google-sync-options" do |form| %>
+    <%= form_with scope: :google_sync, url: program_google_sync_path(@program), method: :patch, id: "google-sync-options", class: "google-sync-options" do |form| %>
       <p>
         <label><%= form.check_box :sync_calendar, checked: @connection.sync_calendar? %> Sync Calendar</label><br>
         <small>Turning this off cancels upcoming Google Calendar events; past events stay.</small>
@@ -24,19 +24,21 @@
         <label><%= form.check_box :sync_contacts, checked: @connection.sync_contacts? %> Sync Contacts</label><br>
         <small>Adds models and coordinators to your Google Contacts with a "Posebook: <%= @program.name %>" label. Turning this off removes the contacts Posebook added.</small>
       </p>
-      <%= form.submit "Save Sync Options" %>
     <% end %>
-    <%= button_to "Disconnect Google Calendar", program_google_calendar_path(@program), method: :delete %>
+    <div class="participant-actions">
+      <%= button_tag "Save", form: "google-sync-options" %>
+      <%= button_to "Reconnect", program_google_sync_path(@program), params: { google_sync: { calendar_id: @connection.calendar_id, private_calendar: "1", sync_contacts: @connection.sync_contacts? ? "1" : "0" } } %>
+      <%= button_to "Disconnect", program_google_sync_path(@program), method: :delete %>
+    </div>
     <p><small>Disconnecting leaves existing events.</small></p>
-  <% end %>
-  <% if GoogleCalendarConnection.configured? %>
-    <%= form_with scope: :google_calendar, url: program_google_calendar_path(@program) do |form| %>
+  <% elsif GoogleCalendarConnection.configured? %>
+    <%= form_with scope: :google_sync, url: program_google_sync_path(@program) do |form| %>
       <p><%= form.label :calendar_id, "Google Calendar ID" %><br><%= form.text_field :calendar_id, value: @connection&.calendar_id, required: true, maxlength: 254 %></p>
       <p><label><%= form.check_box :private_calendar, required: true %> This calendar is private and shared only with authorized organizers.</label></p>
-      <p><label><%= form.check_box :sync_contacts, checked: @connection&.enabled? && @connection.sync_contacts? %> Sync Contacts</label><br><small>Adds this program's roster to your Google Contacts.</small></p>
-      <%= form.submit @connection&.enabled? ? "Reconnect Google Calendar" : "Connect Google Calendar" %>
+      <p><label><%= form.check_box :sync_contacts %> Sync Contacts</label><br><small>Adds this program's roster to your Google Contacts.</small></p>
+      <%= form.submit "Connect" %>
     <% end %>
   <% else %>
-    <p>Google Calendar is not available.</p>
+    <p>Google Sync is not available.</p>
   <% end %>
 </main>

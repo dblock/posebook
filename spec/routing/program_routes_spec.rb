@@ -10,11 +10,11 @@ RSpec.describe 'Program routes', :aggregate_failures, type: :routing do
     expect(post: '/venues/art-studio/programs').to route_to('programs#create', venue_id: 'art-studio')
   end
 
-  it 'keeps bookings, galleries, and Google Calendar nested under programs' do
+  it 'keeps bookings, galleries, and Google Sync nested under programs' do
     expect(post: '/programs/weekly-studio/bookings').to route_to('bookings#create', program_id: 'weekly-studio')
     expect(post: '/programs/weekly-studio/photos').to route_to('program_photos#create', program_id: 'weekly-studio')
-    expect(get: '/programs/weekly-studio/google_calendar')
-      .to route_to('google_calendars#show', program_id: 'weekly-studio')
+    expect(get: '/programs/weekly-studio/google_sync')
+      .to route_to('google_syncs#show', program_id: 'weekly-studio')
   end
 
   it 'removes session-based program routes without changing authentication' do

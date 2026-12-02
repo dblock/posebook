@@ -29,7 +29,7 @@ class GoogleCalendarCallbacksController < ApplicationController
     save_connection(pending, auth)
     GoogleCalendarSync.reconcile
     GoogleContact.enqueue_program(@program)
-    redirect_to program_google_calendar_path(@program), notice: t('google_calendar.configured')
+    redirect_to program_google_sync_path(@program), notice: t('google_calendar.configured')
   end
 
   def exchange_code
@@ -67,6 +67,6 @@ class GoogleCalendarCallbacksController < ApplicationController
   end
 
   def failure
-    redirect_to program_google_calendar_path(@program), alert: t('google_calendar.failed')
+    redirect_to program_google_sync_path(@program), alert: t('google_calendar.failed')
   end
 end

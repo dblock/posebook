@@ -167,16 +167,16 @@ RSpec.describe 'Program management', :aggregate_failures, :database, type: :requ
     expect(response.parsed_body.css('.program-tabs a').map(&:text))
       .to eq(%w[Program Calendar Photos Models Settings])
     expect(response.parsed_body.css('.program-secondary-tabs a').map(&:text))
-      .to eq(['Details', 'Coordinators', 'Notifications', 'Google Calendar', 'Security'])
+      .to eq(['Details', 'Coordinators', 'Notifications', 'Google Sync', 'Security'])
     expect(response.parsed_body.at_css('main > p:last-child a.button-link')['href'])
       .to eq(new_program_coordinator_path(program))
   end
 
-  it 'places program settings and Google Calendar in tabs with matching breadcrumbs' do
+  it 'places program settings and Google Sync in tabs with matching breadcrumbs' do
     program = create_program(program_label: 'Workshop')
     sign_in(create_user(roles: ['system_admin']))
     { edit_program_path(program) => 'Details',
-      program_google_calendar_path(program) => 'Google Calendar' }.each do |path, title|
+      program_google_sync_path(program) => 'Google Sync' }.each do |path, title|
       get path
       expect(response.parsed_body.at_css('.program-tabs [aria-current="page"]').text).to eq('Settings')
       expect(response.parsed_body.at_css('.program-secondary-tabs [aria-current="page"]').text).to eq(title)
@@ -186,7 +186,7 @@ RSpec.describe 'Program management', :aggregate_failures, :database, type: :requ
     end
     get program_path(program)
     expect(response.parsed_body.css('main > p a').pluck('href')).not_to include(edit_program_path(program),
-                                                                                program_google_calendar_path(program))
+                                                                                program_google_sync_path(program))
   end
 
   context 'with configurable terminology' do
@@ -509,12 +509,12 @@ RSpec.describe 'Program management', :aggregate_failures, :database, type: :requ
     get program_path(program)
     links = response.parsed_body.css('.program-tabs a').pluck('href')
     expect(links).to include(edit_program_path(program))
-    expect(links).not_to include(program_google_calendar_path(program), new_program_coordinator_path(program))
+    expect(links).not_to include(program_google_sync_path(program), new_program_coordinator_path(program))
     expect(response.parsed_body.css('main > p a').pluck('href')).not_to include(edit_program_path(program))
     expect(response.body).not_to include('Grant Schedule Access', 'Remove Schedule Access', user.email)
     get edit_program_path(program)
     expect(response.parsed_body.css('.program-secondary-tabs a').pluck('href'))
-      .to include(program_google_calendar_path(program), program_coordinators_path(program))
+      .to include(program_google_sync_path(program), program_coordinators_path(program))
   end
 
   it 'keeps coordinator invitations in their settings group and private to delegating organizers' do
@@ -547,7 +547,7 @@ RSpec.describe 'Program management', :aggregate_failures, :database, type: :requ
     other = create_program
     get program_path(other)
     expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include(edit_program_path(other), program_google_calendar_path(other),
+    expect(response.body).not_to include(edit_program_path(other), program_google_sync_path(other),
                                          'Manage Schedule')
     get "/#{program.slug}"
     expect(response).to have_http_status(:not_found)

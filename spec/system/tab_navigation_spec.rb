@@ -29,8 +29,8 @@ RSpec.describe 'Grouped tab navigation', :aggregate_failures, :database, type: :
         expect_no_horizontal_overflow
         capture_screenshot("program-#{primary.downcase}-#{viewport}")
       end
-      within('.program-secondary-tabs') { click_on 'Google Calendar' }
-      expect(page).to have_css('.program-secondary-tabs [aria-current="page"]', text: 'Google Calendar')
+      within('.program-secondary-tabs') { click_on 'Google Sync' }
+      expect(page).to have_css('.program-secondary-tabs [aria-current="page"]', text: 'Google Sync')
       within('.program-tabs') { click_on 'Photos' }
       expect(page).to have_css('.program-tabs [aria-current="page"]', text: 'Photos')
       expect(page).to have_no_css('.program-secondary-tabs')
