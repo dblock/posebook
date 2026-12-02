@@ -192,4 +192,5 @@
 - [#210](https://github.com/dblock/posebook/pull/210): Show Google contact sync failures next to people and on the connection page, and record system events with an errors filter - [@dblock](https://github.com/dblock).
 - [#219](https://github.com/dblock/posebook/pull/219): Record failed Google Calendar deliveries, their recoveries, and failed background jobs as system events - [@dblock](https://github.com/dblock).
 - [#211](https://github.com/dblock/posebook/pull/211): Document what coordinators may sync to Google Contacts in the Privacy Policy, account guide, and upgrade notes - [@dblock](https://github.com/dblock).
+- [#229](https://github.com/dblock/posebook/pull/229): Remove specs that count database queries, keeping their behavior checks, and record in AGENTS that specs verify behavior, not performance - [@dblock](https://github.com/dblock).
 - Your contribution here.

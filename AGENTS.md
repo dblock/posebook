@@ -81,7 +81,7 @@ Forms and navigation must work without JavaScript. Interface changes require rea
 
 ## Validation and Documentation
 
-Run the Contributing checks before committing/pushing; documentation-only changes need lint, not application/package reruns. Keep Test, Lint, and Package workflows separate, use explicit inline `matrix.entry` combinations, and retain Coveralls and PR-only Danger checks.
+Specs verify behavior, not performance: do not add specs that count database queries or otherwise pin a performance optimization; measure optimizations with `script/benchmark_user_experience.rb` and report results in the PR. Run the Contributing checks before committing/pushing; documentation-only changes need lint, not application/package reruns. Keep Test, Lint, and Package workflows separate, use explicit inline `matrix.entry` combinations, and retain Coveralls and PR-only Danger checks.
 
 Keep DESIGN about current architecture and rationale, not implementation history, UI copy, or test inventories. Put instructions in existing user/operations guides, contributor commands in Contributing, and actionable coding constraints here. Keep README brief and link project documentation through Contributing.
 

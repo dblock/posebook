@@ -39,23 +39,6 @@ RSpec.describe 'Program participant access', :aggregate_failures, :database, typ
     end
   end
 
-  it 'loads booking state in a bounded number of database commands instead of querying each row' do
-    8.times { grant_participant_access(program, create_user) }
-    manage_participants
-    queries = []
-    monitor = double(succeeded: nil, failed: nil)
-    allow(monitor).to receive(:started) do |event|
-      queries << event.command_name if event.command[event.command_name] == 'bookings'
-    end
-    Mongoid.default_client.subscribe(Mongo::Monitoring::COMMAND, monitor)
-    get program_participants_path(program)
-    expect(response.parsed_body.css('tr[data-membership]').size).to eq(8)
-    expect(response.parsed_body.css('td .status-label').map(&:text)).to eq(['Invited'] * 8)
-    expect(queries.size).to be <= 3
-  ensure
-    Mongoid.default_client.unsubscribe(Mongo::Monitoring::COMMAND, monitor) if monitor
-  end
-
   it 'sends an individual email and records who opened booking access' do
     program.update!(start_time: '19:15', time_zone: 'America/New_York')
     membership
