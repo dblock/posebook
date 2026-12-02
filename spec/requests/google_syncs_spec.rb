@@ -249,6 +249,23 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     expect(response).to have_http_status(:not_found)
   end
 
+  it 'shows a badge per kind of pending change and one In Sync badge once nothing is pending' do
+    connection = response_connection
+    connection.update!(google_account_id: 'synthetic-account', sync_contacts: true)
+    sync = GoogleCalendarSync.find(response_booking.id)
+    GoogleContact.enqueue('synthetic-account', create_user.id)
+    sign_in(organizer)
+    badges = lambda do
+      get program_google_sync_path(program)
+      response.parsed_body.css('.google-sync-status .status-label').map { [it.text, it['class'].split.last] }
+    end
+    expect(badges.call).to eq([['1 Booking Syncing', 'status-label-warning'],
+                               ['1 Contact Syncing', 'status-label-warning']])
+    sync.set(due_at: nil)
+    GoogleContact.where(google_account_id: 'synthetic-account').set(due_at: nil)
+    expect(badges.call).to eq([['✓ In Sync', 'status-label-success']])
+  end
+
   it 'lets managers turn calendar sync off and back on' do
     connection, booking, sync = response_snapshot
     sync.set(due_at: nil)

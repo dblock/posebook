@@ -28,7 +28,7 @@ RSpec.describe 'Google Contacts sync failures', :aggregate_failures, :database, 
                       .pluck(:user_id))
       .to contain_exactly(participant.id, coordinator.id)
     get program_google_sync_path(program)
-    expect(response.parsed_body.text).to include('2 contacts failed to sync')
+    expect(response.parsed_body.css('.google-sync-status .status-label').map(&:text)).to eq(['2 Contacts Failed'])
     expect(badge(participant).text).to include('Avery Model', 'Server')
     get program_participants_path(program)
     expect(badge(participant).text).to include('Contact Sync Failed')
@@ -45,5 +45,6 @@ RSpec.describe 'Google Contacts sync failures', :aggregate_failures, :database, 
     expect(badge(participant)).to be_nil
     get program_google_sync_path(program)
     expect(response.parsed_body.at_css('.contact-sync-failures')).to be_nil
+    expect(response.parsed_body.at_css('[data-sync-status="in-sync"]').text).to eq('✓ In Sync')
   end
 end

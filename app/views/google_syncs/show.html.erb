@@ -3,26 +3,39 @@
   <h1>Google Sync</h1>
   <% if @connection&.enabled? %>
     <p>Connected calendar: <%= @connection.calendar_id %></p>
-    <p><%= @pending_count %> booking changes awaiting synchronization.</p>
-    <% if @connection.sync_contacts? %>
-      <p><%= @pending_contacts %> contact changes awaiting synchronization.</p>
-      <% if @failed_users.any? %>
-        <p><%= status_label("Error") %> <%= pluralize(@failed_users.size, "contact") %> failed to sync and will be retried:</p>
-        <ul class="contact-sync-failures">
-          <% @failed_users.each do |user| %>
-            <li data-contact-sync-failure="<%= user.id %>"><%= link_to user.name, participant_path(user) %>: <%= @contact_failures[user.id] %></li>
-          <% end %>
-        </ul>
+    <% contacts_pending = @connection.sync_contacts? ? @pending_contacts : 0 %>
+    <% failed = @connection.sync_contacts? ? @failed_users : [] %>
+    <p class="google-sync-status">
+      <% if @pending_count.zero? && contacts_pending.zero? && failed.empty? %>
+        <%= status_label("✓ In Sync", tone: "success", data: { sync_status: "in-sync" }) %>
+      <% else %>
+        <% if @pending_count.positive? %>
+          <%= status_label(pluralize(@pending_count, "Booking") + " Syncing", tone: "warning", data: { sync_status: "bookings" }) %>
+        <% end %>
+        <% if contacts_pending.positive? %>
+          <%= status_label(pluralize(contacts_pending, "Contact") + " Syncing", tone: "warning", data: { sync_status: "contacts" }) %>
+        <% end %>
+        <% if failed.any? %>
+          <%= status_label(pluralize(failed.size, "Contact") + " Failed", tone: "danger", data: { sync_status: "failed" }) %>
+        <% end %>
       <% end %>
+    </p>
+    <% if failed.any? %>
+      <p>These contacts failed to sync and will be retried:</p>
+      <ul class="contact-sync-failures">
+        <% failed.each do |user| %>
+          <li data-contact-sync-failure="<%= user.id %>"><%= link_to user.name, participant_path(user) %>: <%= @contact_failures[user.id] %></li>
+        <% end %>
+      </ul>
     <% end %>
     <%= form_with scope: :google_sync, url: program_google_sync_path(@program), method: :patch, id: "google-sync-options", class: "google-sync-options" do |form| %>
       <p>
         <label><%= form.check_box :sync_calendar, checked: @connection.sync_calendar? %> Sync Calendar</label><br>
-        <small>Turning this off cancels upcoming Google Calendar events; past events stay.</small>
+        <small>Syncs bookings to Google Calendar.</small>
       </p>
       <p>
         <label><%= form.check_box :sync_contacts, checked: @connection.sync_contacts? %> Sync Contacts</label><br>
-        <small>Adds models and coordinators to your Google Contacts with a "Posebook: <%= @program.name %>" label. Turning this off removes the contacts Posebook added.</small>
+        <small>Syncs models and coordinators to Google Contacts, labeled "Posebook: <%= @program.name %>".</small>
       </p>
     <% end %>
     <div class="participant-actions">
@@ -30,12 +43,11 @@
       <%= button_to "Reconnect", program_google_sync_path(@program), params: { google_sync: { calendar_id: @connection.calendar_id, private_calendar: "1", sync_contacts: @connection.sync_contacts? ? "1" : "0" } } %>
       <%= button_to "Disconnect", program_google_sync_path(@program), method: :delete %>
     </div>
-    <p><small>Disconnecting leaves existing events.</small></p>
   <% elsif GoogleCalendarConnection.configured? %>
     <%= form_with scope: :google_sync, url: program_google_sync_path(@program) do |form| %>
       <p><%= form.label :calendar_id, "Google Calendar ID" %><br><%= form.text_field :calendar_id, value: @connection&.calendar_id, required: true, maxlength: 254 %></p>
       <p><label><%= form.check_box :private_calendar, required: true %> This calendar is private and shared only with authorized organizers.</label></p>
-      <p><label><%= form.check_box :sync_contacts %> Sync Contacts</label><br><small>Adds this program's roster to your Google Contacts.</small></p>
+      <p><label><%= form.check_box :sync_contacts %> Sync Contacts</label><br><small>Syncs models and coordinators to Google Contacts, labeled "Posebook: <%= @program.name %>".</small></p>
       <%= form.submit "Connect" %>
     <% end %>
   <% else %>

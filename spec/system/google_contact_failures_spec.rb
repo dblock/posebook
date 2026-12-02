@@ -23,7 +23,7 @@ RSpec.describe 'Google Contacts sync failures', :aggregate_failures, :database, 
       expect_no_horizontal_overflow
       capture_screenshot("contact-sync-failed-badge-#{viewport}")
       visit program_google_sync_path(program)
-      expect(page).to have_text('1 contact failed to sync')
+      expect(page).to have_css('.status-label-danger', text: '1 Contact Failed')
       expect(page).to have_css(".contact-sync-failures [data-contact-sync-failure='#{participant.id}']",
                                text: 'Avery Model')
       expect_no_horizontal_overflow
