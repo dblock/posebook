@@ -8,12 +8,13 @@ RSpec.describe 'API tokens', :aggregate_failures, :database, type: :system do
   before { sign_in_through_browser(user) }
 
   it 'creates, copies, and revokes a token at every width' do
-    visit security_profile_path
+    visit api_profile_path
     expect(page).to have_text('No API tokens.')
     fill_in 'Token Name', with: 'Texting Assistant'
     click_on 'Create API Token'
     expect(page).to have_field('New API Token', readonly: true, with: /\Aposebook_/)
     expect(page).to have_css('table.api-tokens td', text: 'Texting Assistant')
+    expect(page).to have_field('api_example', readonly: true, with: /Bearer posebook_/)
     each_viewport do |viewport|
       expect_no_horizontal_overflow
       capture_screenshot("api-tokens-#{viewport}")

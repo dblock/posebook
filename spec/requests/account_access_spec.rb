@@ -25,7 +25,7 @@ RSpec.describe 'Account access management', :aggregate_failures, :database, type
     sign_in(user)
     post account_deactivation_path, params: { current_password: 'incorrect' }
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.parsed_body.css('main form').pluck('id')).to eq(%w[password-form api-token-form deactivation-form])
+    expect(response.parsed_body.css('main form').pluck('id')).to eq(%w[password-form deactivation-form])
     details = response.parsed_body.at_css('#deactivate-account')
     expect(details.text).to include('hides your public profile', "bookings aren't canceled")
     expect(response.parsed_body.at_css('[data-flash-messages] .flash-alert').text).to eq('Current Password is invalid')
