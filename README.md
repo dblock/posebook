@@ -29,6 +29,7 @@ The one-minute promo above, its captions, and its sources are in [artwork/promo]
 - [Accounts and profiles](docs/usage/accounts-and-profiles.md)
 - [Venues, programs, and bookings](docs/usage/venues-and-bookings.md)
 - [Organizing venues and programs](docs/usage/organizing-a-venue.md)
+- [API](docs/api.md)
 
 ## Contributing
 

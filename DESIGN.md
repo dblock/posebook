@@ -185,6 +185,12 @@ Disconnecting, turning contacts off, or connecting a different account retires t
 
 Contacts whose last delivery failed show a badge on roster pages and the connection page, derived from the outbox's attempts and error classification. A `SystemEvent` log, expiring after 90 days, records the first failure and the recovery of each contact, failed label checks, and finished or expired cleanups, and system admins can filter it to errors. The same log records the first failed delivery and the recovery of each calendar event, and the first failure of any background job by job and exception class, at most hourly per pair, never arguments or exception messages.
 
+## API
+
+`POST /graphql` serves a read-only graphql-ruby schema, `PosebookSchema`. Types that expose a model declare it with `exposes` and list fields explicitly; `spec/graphql/posebook_schema_spec.rb` holds every stored field to being exposed or excluded with a reason, so the API cannot fall behind the models or leak a new private field, and keeps `docs/schema.graphql` current. Lists are `CursorPage` pages with opaque cursors, never offsets. Authorization reuses the web scopes, such as `Program.managed_by` and venue coordination, and out-of-scope records are `null`, so the API never reveals what exists beyond the account's reach.
+
+Only personal bearer tokens authenticate the API, never browser sessions, so it needs no CSRF protection. Tokens store a SHA-256 digest of a random secret shown once, belong to one active account, record its session version so password, email, and deactivation changes revoke them, and update `last_used_at` at most once a minute.
+
 ## Architecture and Deployment
 
 Rails 8.1 server-rendered views, Ruby 4.0, Mongoid 9.1, and MongoDB 8.0 form the runtime. MongoDB replica-set transactions and public framework/provider APIs are required. `Gemfile.lock` is committed because this is an application.

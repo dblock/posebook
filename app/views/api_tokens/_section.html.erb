@@ -1,0 +1,33 @@
+<% new_token = @api_token if @api_token&.persisted? -%>
+<% tokens = ApiToken.for_user(@user).to_a -%>
+<p>Tokens let your own tools, such as a texting assistant on your computer, read what you can see through the Posebook GraphQL API at <code>/graphql</code>. Tokens can't change anything. They stop working when your password or email changes. Revoke a token you no longer use.</p>
+<% if new_token %>
+  <p>Copy this token now; it will not be shown again. Keep it private: anyone with it can act as you.</p>
+  <p><%= label_tag :api_token_secret, "New API Token" %><span class="copy-field"><%= text_field_tag :api_token_secret, new_token.secret, readonly: true, autocomplete: "off" %><%= copy_button(target: "api_token_secret", label: "API token") %></span></p>
+<% end %>
+<% if tokens.empty? %>
+  <p>No API tokens.</p>
+<% else %>
+  <p class="scroll-hint">Scroll horizontally to view token dates and actions.</p>
+  <div class="table-scroll" role="region" aria-label="API tokens" tabindex="0">
+    <table class="api-tokens">
+      <thead><tr><th>Name</th><th>Created</th><th>Last Used</th><th>Revoke</th></tr></thead>
+      <tbody>
+        <% tokens.each do |token| %>
+          <tr data-api-token="<%= token.id %>">
+            <td><%= token.name %></td>
+            <td><%= render "shared/date", value: token.created_at, format: :compact %></td>
+            <td><% if token.last_used_at %><%= render "shared/date", value: token.last_used_at, format: :compact %><% else %>Never<% end %></td>
+            <td><%= button_to "Revoke", api_token_path(token), method: :delete, class: "secondary-action", aria: { label: "Revoke API token #{token.name}" } %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+<% form_token = @api_token&.new_record? ? @api_token : ApiToken.new %>
+<%= render "shared/errors", record: form_token %>
+<%= form_with model: form_token, url: api_tokens_path, id: "api-token-form" do |form| %>
+  <p><%= form.label :name, "Token Name" %><br><%= form.text_field :name, required: true, maxlength: 100, placeholder: "Laptop" %></p>
+  <%= form.submit "Create API Token" %>
+<% end %>
