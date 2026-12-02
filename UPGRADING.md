@@ -4,6 +4,10 @@
 
 A program's Google settings page moved from `/programs/:slug/google_calendar` to `/programs/:slug/google_sync`, under **Settings > Google Sync**; replace saved links. The OAuth redirect URI `/google_calendar/callback` is unchanged, so no Google Cloud Console change is required.
 
+## API
+
+Posebook now serves a token-authenticated GraphQL API at `/graphql`; see [API](docs/api.md). Startup creates the `api_tokens` indexes and program and venue name, program membership, and booking end-time indexes used by API paging. No migration is required, and no API tokens exist until users create them on **Profile > Security**. Proxies must pass the `Authorization` header to the application.
+
 ## Google Contacts
 
 Google Calendar connections gain separate **Sync Calendar** and **Sync Contacts** options. Existing connections keep calendar synchronization on and contacts off; nothing is written to Google Contacts until an organizer selects **Sync Contacts**, which reconnects to grant the `contacts` permission and record the authorizing Google account. To offer contacts, enable the **Google People API** in the Google Cloud project that owns the OAuth client and add the `contacts` scope to the consent screen, completing any Google verification it requires; see [Google Calendar Setup](docs/google-calendar.md).

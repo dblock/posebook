@@ -24,6 +24,9 @@ class Venue
   field :google_maps_url, type: String
   field :active, type: Mongoid::Boolean, default: true
   field :booking_revision, type: Integer, default: 0
+
+  index({ name: 1, _id: 1 })
+
   scope :active, -> { where(:active.ne => false) }
 
   slug :name, :custom_slug, history: true, reserve: Program::RESERVED_SLUGS, max_length: 100 do |venue|

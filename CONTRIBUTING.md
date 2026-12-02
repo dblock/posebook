@@ -1,6 +1,6 @@
 # Contributing
 
-Read [Design](DESIGN.md), [Coding Guidance](AGENTS.md), and, for interface work, [UI Conventions](docs/ui-conventions.md). [Operating Posebook](docs/operating.md) covers configuration and deployment; [Background Jobs](docs/background-jobs.md), [Google Calendar Setup](docs/google-calendar.md), and [Upgrading](UPGRADING.md) cover their respective operations.
+Read [Design](DESIGN.md), [Coding Guidance](AGENTS.md), and, for interface work, [UI Conventions](docs/ui-conventions.md). [Operating Posebook](docs/operating.md) covers configuration and deployment; [Background Jobs](docs/background-jobs.md), [Google Calendar Setup](docs/google-calendar.md), [API](docs/api.md), and [Upgrading](UPGRADING.md) cover their respective operations.
 
 ## Setup and Validation
 

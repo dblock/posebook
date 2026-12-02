@@ -230,3 +230,15 @@ dismissible
 openid
 OpenID
 contactGroups
+graphql
+GraphQL
+CSRF
+HH
+bookingRemindersEnabled
+endsAfter
+instagramHandle
+nextCursor
+pendingEmail
+previousBooking
+previousCursor
+startsAt

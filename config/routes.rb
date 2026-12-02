@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
+  post 'graphql', to: 'graphql#execute'
   root 'pages#home'
   %i[invitations applications google_sync profile information].each { |routes| draw routes }
   resource :session, only: %i[new create destroy]

@@ -12,7 +12,7 @@ module DatabaseCleanup
   end
 
   def track_participation_records
-    records = owned(:user_id, User, ParticipantApplication, ParticipationEvent, SystemEvent) +
+    records = owned(:user_id, User, ApiToken, ParticipantApplication, ParticipationEvent, SystemEvent) +
               owned(:program_id, Program, ApplicationRegistration, ProgramScheduleException, SystemEvent) +
               owned(:booking_id, Booking, BookingNotification)
     tracked_records.concat(records - tracked_records)

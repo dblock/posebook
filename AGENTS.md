@@ -79,6 +79,10 @@ Use `CursorPage`/`mongoid-scroll`, never offsets. Supply an authorized scope, on
 
 Forms and navigation must work without JavaScript. Interface changes require real system specs, applicable desktop/phone/narrow layouts, and hosted PR screenshots of meaningful states. Reuse existing browser helpers; keep captures out of Git.
 
+## API
+
+Every change to a model exposed in `app/graphql/types/` updates its type in the same change: expose the field or exclude it with a reason in `exposes`; never expose secrets, digests, or internal counters. Resolve records through the same scopes as the web pages, so out-of-scope records are `null`, and page lists with `CursorPage`. Keep the schema additive and run `bundle exec rake graphql:schema` to update `docs/schema.graphql`.
+
 ## Validation and Documentation
 
 Specs verify behavior, not performance: do not add specs that count database queries or otherwise pin a performance optimization; measure optimizations with `script/benchmark_user_experience.rb` and report results in the PR. Run the Contributing checks before committing/pushing; documentation-only changes need lint, not application/package reruns. Keep Test, Lint, and Package workflows separate, use explicit inline `matrix.entry` combinations, and retain Coveralls and PR-only Danger checks.

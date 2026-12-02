@@ -45,6 +45,8 @@ class Program
                        application_message_placeholder application_instructions notification_settings],
                 modifier_field_optional: true, modifier_field_inverse_of: nil, track_blank_changes: true
 
+  index({ name: 1, _id: 1 })
+
   has_many :memberships, class_name: 'ProgramMembership', inverse_of: :program,
                          dependent: :restrict_with_error
   belongs_to :venue, inverse_of: :programs

@@ -1,0 +1,3 @@
+en:
+  api_tokens:
+    revoked: API token revoked. Programs using it can no longer connect.
