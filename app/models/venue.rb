@@ -77,7 +77,12 @@ class Venue
   def self.coordinated_by(user)
     return all if user.system_admin?
 
-    where(:id.in => VenueMembership.coordinators.where(user_id: user.id).distinct(:venue_id))
+    where(:id.in => coordinated_ids(user))
+  end
+
+  # IDs of the venues the user coordinates, read from memberships alone; system admins are not included.
+  def self.coordinated_ids(user)
+    VenueMembership.coordinators.where(user_id: user.id).distinct(:venue_id)
   end
 
   def self.visible_to(user)

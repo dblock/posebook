@@ -198,4 +198,5 @@
 - [#232](https://github.com/dblock/posebook/pull/232): Add a read-only GraphQL API with personal API tokens - [@dblock](https://github.com/dblock).
 - [#233](https://github.com/dblock/posebook/pull/233): Move API tokens to a Profile > API tab before Security, with a copyable `curl` example - [@dblock](https://github.com/dblock).
 - [#235](https://github.com/dblock/posebook/pull/235): List GraphQL venues in fewer queries - [@dblock](https://github.com/dblock).
+- [#227](https://github.com/dblock/posebook/pull/227): Read managed and visible programs in one fewer query by finding coordinated venues from memberships, and skip the earlier-records query on first pages - [@dblock](https://github.com/dblock).
 - Your contribution here.

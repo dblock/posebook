@@ -31,7 +31,8 @@ class CursorPage
   end
 
   def previous_cursor
-    return if records.empty?
+    # Nothing precedes the first page, so it skips the query that looks for earlier records.
+    return if records.empty? || !@position
     return unless backwards? ? @more : beyond?(records.first, true)
 
     encode(records.first, true)
