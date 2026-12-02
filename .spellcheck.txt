@@ -242,3 +242,5 @@ pendingEmail
 previousBooking
 previousCursor
 startsAt
+backtrace
+rubylibdir

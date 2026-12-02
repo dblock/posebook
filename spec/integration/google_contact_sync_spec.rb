@@ -93,14 +93,17 @@ RSpec.describe GoogleContact, :aggregate_failures, :database do
     expect(google.calls.count(:update_contact_group)).to eq(1)
   end
 
-  it 'records only error classes and retries with backoff' do
+  it 'records and reports the error and retries with backoff' do
+    allow(NewRelic::Agent).to receive(:notice_error)
     connect
     google.fail_next(:create_person_contact, 503)
     described_class.enqueue(account, participant.id)
     drain
     record = contact(participant)
-    expect(record).to have_attributes(last_error: Google::Apis::ServerError.name, attempts: 1, resource_name: nil)
+    expect(record).to have_attributes(last_error: start_with("#{Google::Apis::ServerError}: "), attempts: 1,
+                                      resource_name: nil)
     expect(record.due_at).to be > Time.current
+    expect(NewRelic::Agent).to have_received(:notice_error).with(an_instance_of(Google::Apis::ServerError)).once
     record.set(due_at: Time.current)
     drain
     expect(contact(participant)).to have_attributes(last_error: nil, attempts: 0)

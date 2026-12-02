@@ -551,6 +551,10 @@ nav {
   overflow-wrap: anywhere;
 }
 
+.contact-sync-failure-link {
+  text-decoration: none;
+}
+
 .status-label-success {
   background: #dcefdc;
   color: #215321;
@@ -715,6 +719,30 @@ table {
 
 .table-scroll .status-label {
   overflow-wrap: normal;
+}
+
+.system-events .event-details {
+  min-width: 20rem;
+  max-width: 40rem;
+  overflow-wrap: anywhere;
+}
+
+.event-stack pre {
+  width: 0;
+  min-width: 100%;
+  max-height: 24rem;
+  margin: 0;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  white-space: pre;
+  text-align: start;
+}
+
+.event-stack .app-frame {
+  background: none;
+  color: var(--color-secondary);
+  font-weight: 700;
 }
 
 .audit-changes {

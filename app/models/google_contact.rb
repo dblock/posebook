@@ -62,11 +62,12 @@ class GoogleContact
     GoogleContactLabel.where(google_account_id: connection.google_account_id, program_id: connection.program_id)
                       .each_entry { |label| label.verify(service) }
   rescue Google::Apis::Error, Signet::AuthorizationError => e
-    SystemEvent.error('google_contact_check_failed', program_id: connection.program_id, message: e.class.name)
+    ErrorReport.notify(e)
+    SystemEvent.error('google_contact_check_failed', program_id: connection.program_id, error: e)
   end
   private_class_method :verify_labels
 
-  # Users whose contacts failed to sync for the programs' connections, with the latest safe error classification.
+  # Users whose contacts failed to sync for the programs' connections, with the latest redacted error summary.
   def self.failures(programs)
     accounts = GoogleCalendarConnection.with_contacts_access.where(sync_contacts: true,
                                                                    :program_id.in => programs.map(&:id))
@@ -83,7 +84,7 @@ class GoogleContact
 
     write(roster, connection, token)
   rescue StandardError => e
-    fail_delivery(token, e.class.name)
+    fail_delivery(token, e)
   end
 
   private
@@ -95,8 +96,8 @@ class GoogleContact
   end
 
   # Records an event on the first failure only, so retries do not flood the log.
-  def fail_delivery(token, classification)
-    SystemEvent.error('google_contact_failed', user_id: user_id, message: classification) if attempts.zero?
-    retry_later(token, classification)
+  def fail_delivery(token, error)
+    SystemEvent.error('google_contact_failed', user_id: user_id, error: error) if attempts.zero?
+    retry_later(token, error)
   end
 end

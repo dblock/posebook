@@ -39,4 +39,13 @@ RSpec.describe GoogleContactReconcileJob, :aggregate_failures, :database do
     reconcile
     expect(label.last[:members]).to contain_exactly(contact(participant).resource_name)
   end
+
+  it 'records and reports a failed label check' do
+    allow(NewRelic::Agent).to receive(:notice_error)
+    google.fail_next(:get_contact_group, 503)
+    reconcile
+    expect(SystemEvent.errors.where(kind: 'google_contact_check_failed', program_id: program.id).pluck(:message))
+      .to eq(["#{Google::Apis::ServerError}: synthetic 503"])
+    expect(NewRelic::Agent).to have_received(:notice_error).with(an_instance_of(Google::Apis::ServerError)).once
+  end
 end

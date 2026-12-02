@@ -184,7 +184,7 @@ RSpec.describe GoogleCalendarRsvp, :aggregate_failures, :database do
     expect(booking.reload.display_status).to eq('Booked')
   end
 
-  it 'retries provider failures without leaking private errors or replacing the last successful response' do
+  it 'retries provider failures without replacing the last successful response' do
     refresh
     checked_at = sync.reload.rsvp_checked_at
     travel 12.hours
@@ -192,7 +192,8 @@ RSpec.describe GoogleCalendarRsvp, :aggregate_failures, :database do
     job = GoogleCalendarRsvpJob.perform_later(sync.id.to_s)
     queued = track_record(QueuedJob.find(job.provider_job_id))
     expect(worker.work_off(1)).to eq([0, 1])
-    expect(queued.reload).to have_attributes(attempts: 1, last_error: Google::Apis::ServerError.name)
+    expect(queued.reload)
+      .to have_attributes(attempts: 1, last_error: "#{Google::Apis::ServerError}: Private #{participant.email} token")
     expect(sync.reload).to have_attributes(rsvp_status: 'accepted', rsvp_checked_at: checked_at)
     allow(api).to receive(:get_event).and_return(event('declined'))
     travel_to queued.run_at + 1.second

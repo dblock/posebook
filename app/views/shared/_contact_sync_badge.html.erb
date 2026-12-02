@@ -1,3 +1,8 @@
 <% if (failure = local_assigns[:failures].to_h[user.id]) %>
-  <%= status_label("Contact Sync Failed", title: failure, data: { contact_sync_failure: user.id.to_s }) %>
+  <% badge = status_label("Contact Sync Failed", title: failure, data: { contact_sync_failure: user.id.to_s }) %>
+  <% if (program = local_assigns[:program]) %>
+    <%= link_to badge, program_google_sync_path(program, anchor: "contact-sync-failures"), class: "contact-sync-failure-link", aria: { label: "Contact Sync Failed: #{failure}" } %>
+  <% else %>
+    <%= badge %>
+  <% end %>
 <% end %>

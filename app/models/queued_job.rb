@@ -6,8 +6,11 @@ class QueuedJob < Delayed::Backend::Mongoid::Job
 
   def error=(exception)
     super
-    self.last_error = exception.class.name
-    SystemEvent.job_failed(job_class_name, last_error) if exception && attempts.zero?
+    return unless exception
+
+    self.last_error = ErrorReport.summary(exception)
+    ErrorReport.notify(exception)
+    SystemEvent.job_failed(job_class_name, exception) if attempts.zero?
   end
 
   private

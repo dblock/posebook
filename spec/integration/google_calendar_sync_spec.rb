@@ -197,13 +197,19 @@ RSpec.describe GoogleCalendarSync, :aggregate_failures, :database do
     expect(api).not_to have_received(:insert_event)
   end
 
-  it 'retains failed work for retry without persisting private provider error text' do
+  it 'retains failed work for retry with the redacted provider error' do
+    allow(NewRelic::Agent).to receive(:notice_error)
     booking = book
-    allow(api).to receive(:insert_event).and_raise(Google::Apis::ServerError.new("Private #{participant.email}"))
+    allow(api).to receive(:insert_event)
+      .and_raise(Google::Apis::ServerError.new("Private #{participant.email} access_token=ya29.secret"))
     described_class.process_next
     pending = described_class.find(booking.id)
-    expect(pending.last_error).to eq(Google::Apis::ServerError.name)
+    expect(pending.last_error)
+      .to eq("#{Google::Apis::ServerError}: Private #{participant.email} access_token=[FILTERED]")
     expect(pending.due_at).to be > Time.current
+    expect(NewRelic::Agent).to have_received(:notice_error).with(
+      have_attributes(message: "Private #{participant.email} access_token=[FILTERED]")
+    )
     allow(api).to receive(:insert_event)
     travel 2.minutes
     described_class.process_next
@@ -211,15 +217,19 @@ RSpec.describe GoogleCalendarSync, :aggregate_failures, :database do
     expect(pending.attempts).to eq(0)
   end
 
-  it 'records the first failure and the recovery of an event as system events' do
+  it 'records the first failure and the recovery of an event as system events and reports every failure' do
+    allow(NewRelic::Agent).to receive(:notice_error)
     booking = book
     allow(api).to receive(:insert_event).and_raise(Google::Apis::ServerError.new("Private #{participant.email}"))
     described_class.process_next
     travel 2.minutes
     described_class.process_next
     expect(described_class.find(booking.id).attempts).to eq(2)
+    expect(NewRelic::Agent).to have_received(:notice_error).with(an_instance_of(Google::Apis::ServerError)).twice
     events = SystemEvent.where(program_id: program.id)
-    expect(events.pluck(:level, :kind, :message)).to eq([['error', 'google_calendar_failed', Google::Apis::ServerError.name]])
+    expect(events.pluck(:level, :kind, :message))
+      .to eq([['error', 'google_calendar_failed', "#{Google::Apis::ServerError}: Private #{participant.email}"]])
+    expect(events.first.backtrace).to be_present
     allow(api).to receive(:insert_event)
     travel 5.minutes
     described_class.process_next
