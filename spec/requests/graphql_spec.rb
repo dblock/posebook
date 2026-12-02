@@ -81,6 +81,17 @@ RSpec.describe 'GraphQL API', :aggregate_failures, :database, type: :request do
     expect(query("{ program(id: \"#{second.slug}\") { name } }")['program']).to eq('name' => 'Beta')
   end
 
+  it 'lists coordinated venues and the venues of directly coordinated programs' do
+    coordinated = create_venue(name: 'Coordinated')
+    grant_venue_access(coordinated, coordinator)
+    create_program(name: 'Elsewhere', venue: create_venue(name: 'Unrelated'))
+    get_venue = ->(slug) { query("{ venue(id: \"#{slug}\") { name } }")['venue'] }
+    expect(query('{ venues { nodes { name } } }')['venues']['nodes'].pluck('name'))
+      .to eq(['Coordinated', program.venue.name].sort)
+    expect(get_venue.call(coordinated.slug)).to eq('name' => 'Coordinated')
+    expect(get_venue.call(Venue.find_by(name: 'Unrelated').slug)).to be_nil
+  end
+
   it "serves a program's memberships by role" do
     data = query(<<~GRAPHQL, id: program.id.to_s)
       query($id: ID!) {

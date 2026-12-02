@@ -40,7 +40,11 @@ module Types
     def visible_venues
       return Venue.all if viewer.system_admin?
 
-      Venue.where(:id.in => Venue.coordinated_by(viewer).distinct(:_id) + managed_programs.distinct(:venue_id))
+      # Programs at coordinated venues are already covered, so only directly coordinated programs add venues.
+      programs = Program.where(:id.in => coordinated(ProgramMembership, :program_id))
+      Venue.where(:id.in => coordinated(VenueMembership, :venue_id) + programs.distinct(:venue_id))
     end
+
+    def coordinated(memberships, key) = memberships.coordinators.where(user_id: viewer.id).distinct(key)
   end
 end
