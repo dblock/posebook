@@ -44,11 +44,12 @@ module GoogleOutbox
     collection.find(_id: id, revision: revision, lease_token: nil).update_one('$set' => { due_at: nil })
   end
 
-  # Provider errors may contain contacts or tokens; callers persist only a safe classification.
-  def retry_later(token, classification)
+  # Records the failure, a redacted `ErrorReport` summary or a reason, reports it, and schedules the next attempt.
+  def retry_later(token, failure)
+    ErrorReport.notify(failure)
     count = attempts + 1
     collection.find(_id: id, lease_token: token).update_one(
-      '$set' => { attempts: count, last_error: classification, lease_until: nil, lease_token: nil,
+      '$set' => { attempts: count, last_error: ErrorReport.summary(failure), lease_until: nil, lease_token: nil,
                   due_at: Time.current + [30 * (2**[count, 10].min), 3600].min.seconds }
     )
   end

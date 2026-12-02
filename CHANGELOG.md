@@ -199,4 +199,5 @@
 - [#233](https://github.com/dblock/posebook/pull/233): Move API tokens to a Profile > API tab before Security, with a copyable `curl` example - [@dblock](https://github.com/dblock).
 - [#235](https://github.com/dblock/posebook/pull/235): List GraphQL venues in fewer queries - [@dblock](https://github.com/dblock).
 - [#227](https://github.com/dblock/posebook/pull/227): Read managed and visible programs in one fewer query by finding coordinated venues from memberships, and skip the earlier-records query on first pages - [@dblock](https://github.com/dblock).
+- [#236](https://github.com/dblock/posebook/pull/236): Show redacted error messages wherever sync and job failures appear, expandable stack traces on system events, and every failed job and sync attempt in New Relic - [@dblock](https://github.com/dblock).
 - Your contribution here.

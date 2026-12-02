@@ -36,8 +36,7 @@ class GoogleCalendarSync
     connection.sync_calendar? ? synchronize(connection, token) : remove(connection, token)
     SystemEvent.info('google_calendar_recovered', program_id: program_id) if attempts.positive?
   rescue StandardError => e
-    # Provider errors may contain contacts or tokens; persist only a safe classification.
-    fail_delivery(token, e.class.name)
+    fail_delivery(token, e)
   end
 
   def event_id
@@ -55,9 +54,9 @@ class GoogleCalendarSync
   end
 
   # Records an event on the first failure only, so retries do not flood the log.
-  def fail_delivery(token, classification)
-    SystemEvent.error('google_calendar_failed', program_id: program_id, message: classification) if attempts.zero?
-    retry_later(token, classification)
+  def fail_delivery(token, error)
+    SystemEvent.error('google_calendar_failed', program_id: program_id, error: error) if attempts.zero?
+    retry_later(token, error)
   end
 
   def synchronize(connection, token)

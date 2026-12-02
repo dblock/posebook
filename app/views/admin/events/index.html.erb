@@ -9,17 +9,33 @@
     <p class="scroll-hint">Scroll horizontally to view event details.</p>
     <div class="table-scroll" role="region" aria-label="System events" tabindex="0">
       <table class="system-events">
-        <thead><tr><th>Time (UTC)</th><th>Level</th><th>Event</th><th>Who</th><th>Program</th><th>Details</th></tr></thead>
+        <thead><tr><th aria-label="Stack"></th><th>Time (UTC)</th><th>Level</th><th>Event</th><th>Who</th><th>Program</th><th>Details</th></tr></thead>
         <tbody>
           <% @events.each do |event| %>
             <tr data-event="<%= event.id %>">
+              <td>
+                <% if event.backtrace.present? %>
+                  <details class="participant-note-toggle">
+                    <summary aria-label="Stack" aria-controls="event-stack-<%= event.id %>"><span aria-hidden="true">&#9656;</span></summary>
+                  </details>
+                <% end %>
+              </td>
               <td><%= render "shared/date", value: event.created_at, zone: "UTC", format: :compact %></td>
               <td><%= status_label(event.error? ? "Error" : "Info") %></td>
               <td><%= event.description %></td>
               <td><% if (user = event.user) %><%= link_to user.name, admin_user_path(user) %><% end %></td>
               <td><% if (program = event.program) %><%= link_to program.name, program_path(program) %><% end %></td>
-              <td><%= event.message %></td>
+              <td class="event-details"><%= event.message %></td>
             </tr>
+            <% if event.backtrace.present? %>
+              <tr class="participant-note-row" id="event-stack-<%= event.id %>">
+                <td></td>
+                <td colspan="6" class="event-stack">
+                  <pre><% stack_frames(event.backtrace).each do |frame, app| %><%= app ? tag.mark(frame, class: "app-frame") : frame %>
+<% end %></pre>
+                </td>
+              </tr>
+            <% end %>
           <% end %>
         </tbody>
       </table>

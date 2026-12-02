@@ -249,7 +249,7 @@ RSpec.describe EmailDelivery, :aggregate_failures, :database do
     allow(adapter).to receive(:deliver!).and_raise(IOError, "#{user.email} #{delivery.token}")
     expect(worker.work_off(1)).to eq([0, 1])
     queued = QueuedJob.find(delivery.queued_job_id)
-    expect(queued).to have_attributes(attempts: 1, last_error: EmailDelivery::Failed.name)
+    expect(queued).to have_attributes(attempts: 1, last_error: "#{EmailDelivery::Failed}: #{IOError}")
     expect(output.string).not_to include(user.email, delivery.token)
     allow(adapter).to receive(:deliver!).and_call_original
     queued.set(run_at: 1.second.ago)

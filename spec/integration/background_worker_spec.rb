@@ -39,7 +39,7 @@ RSpec.describe BackgroundWorker, :aggregate_failures, :database do
   end
 
   def failure_message
-    "#{job_class.name}: #{RuntimeError.name}"
+    "#{job_class.name}: #{RuntimeError}: Provider unavailable"
   end
 
   def worker
@@ -74,18 +74,20 @@ RSpec.describe BackgroundWorker, :aggregate_failures, :database do
     expect(venue.reload.name).not_to eq('Never delivered')
   end
 
-  it 'retries failures without exposing error messages or arguments to storage or logs' do
+  it 'retries failures with redacted messages, keeping messages and arguments out of logs' do
     output = StringIO.new
     allow(Rails).to receive(:logger).and_return(ActiveSupport::Logger.new(output))
-    job_class.action = ->(*) { raise 'Private model@example.test +12025550101 token' }
+    job_class.action = ->(*) { raise 'Private model@example.test +12025550101 token=abc123' }
     job = job_class.perform_later(venue.id.to_s, 'Private argument')
     expect(worker.work_off).to eq([0, 1])
     queued = QueuedJob.find(job.provider_job_id)
-    expect(queued).to have_attributes(attempts: 1, last_error: RuntimeError.name, locked_by: nil)
+    message = "#{RuntimeError}: Private model@example.test +12025550101 token=[FILTERED]"
+    expect(queued).to have_attributes(attempts: 1, last_error: message, locked_by: nil)
     expect(queued.run_at).to be > Time.current
-    expect(output.string).to include(RuntimeError.name)
-    expect(output.string).not_to include('model@example.test', '+12025550101', 'Private argument', 'token')
-    expect(SystemEvent.errors.where(kind: 'job_failed').pluck(:message)).to include(failure_message)
+    expect(output.string).to include("error=#{RuntimeError}")
+    expect(output.string).not_to include('model@example.test', '+12025550101', 'Private argument', 'abc123')
+    event = SystemEvent.errors.find_by(kind: 'job_failed', message: "#{job_class.name}: #{message}")
+    expect(event.backtrace).to be_present
     job_class.action = ->(id, name) { Venue.find(id).update!(name: name) }
     travel_to(queued.run_at + 1.second)
     expect(worker.work_off).to eq([1, 0])
@@ -111,6 +113,18 @@ RSpec.describe BackgroundWorker, :aggregate_failures, :database do
     expect(failures.count).to eq(2)
   end
 
+  it 'reports every failed attempt to New Relic with a redacted message' do
+    allow(NewRelic::Agent).to receive(:notice_error)
+    job_class.action = ->(*) { raise 'Private model@example.test token=abc123' }
+    job = job_class.perform_later
+    expect(worker.work_off).to eq([0, 1])
+    travel_to(QueuedJob.find(job.provider_job_id).run_at + 1.second)
+    expect(worker.work_off).to eq([0, 1])
+    expect(NewRelic::Agent).to have_received(:notice_error).with(
+      an_instance_of(RuntimeError).and(have_attributes(message: 'Private model@example.test token=[FILTERED]'))
+    ).twice
+  end
+
   it 'retains exhausted failures for explicit inspection and retry' do
     job_class.action = ->(*) { raise 'Provider unavailable' }
     job = job_class.perform_later
@@ -118,7 +132,7 @@ RSpec.describe BackgroundWorker, :aggregate_failures, :database do
     expect(worker.work_off).to eq([0, 1])
     queued = QueuedJob.find(job.provider_job_id)
     expect(queued.failed_at).to be_present
-    expect(queued.last_error).to eq(RuntimeError.name)
+    expect(queued.last_error).to eq("#{RuntimeError}: Provider unavailable")
     expect(worker.work_off).to eq([0, 0])
   end
 

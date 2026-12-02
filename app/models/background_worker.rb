@@ -4,8 +4,10 @@ class BackgroundWorker
   class SchedulePlugin < Delayed::Plugin
     callbacks do |lifecycle|
       lifecycle.before(:loop) { |_worker| RecurringJobSchedule.enqueue_due }
+      # Logs only the exception class: error messages may name contacts, and logs leave the database.
       lifecycle.after(:perform) do |_worker, job|
-        Rails.logger.info("Background job #{job.id}: attempts=#{job.attempts}, error=#{job.last_error || 'none'}")
+        error = job.last_error&.split(': ', 2)&.first || 'none'
+        Rails.logger.info("Background job #{job.id}: attempts=#{job.attempts}, error=#{error}")
       end
     end
   end
