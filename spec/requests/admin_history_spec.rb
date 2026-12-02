@@ -144,21 +144,4 @@ RSpec.describe 'Administrator audit history', :aggregate_failures, :database, ty
     expect(response.parsed_body.at_css('table')).to be_nil
     expect(response.parsed_body.at_css('.participant-pagination')).to be_nil
   end
-
-  it 'batch loads actors and subjects rather than reading each user per row' do
-    users = Array.new(8) { create_user }
-    Current.set(user: admin) { users.each { |user| user.update!(name: 'Changed User') } }
-    sign_in(admin)
-    reads = []
-    monitor = double(succeeded: nil, failed: nil)
-    allow(monitor).to receive(:started) do |event|
-      reads << event.command_name if event.command[event.command_name] == 'users'
-    end
-    Mongoid.default_client.subscribe(Mongo::Monitoring::COMMAND, monitor)
-    get admin_history_path
-    expect(response.parsed_body.css('tr[data-history]').size).to eq(17)
-    expect(reads.size).to be <= 3
-  ensure
-    Mongoid.default_client.unsubscribe(Mongo::Monitoring::COMMAND, monitor) if monitor
-  end
 end

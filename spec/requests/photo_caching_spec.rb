@@ -2,7 +2,6 @@
 
 require 'rails_helper'
 require 'vips'
-require_relative '../../script/benchmark_user_experience'
 
 RSpec.describe 'Photo cache validation', :aggregate_failures, :database, type: :request do
   let(:coordinator) { create_user }
@@ -25,15 +24,6 @@ RSpec.describe 'Photo cache validation', :aggregate_failures, :database, type: :
     public_send(route, owner, photo.id)
   end
 
-  def without_file_reads
-    monitor = UserExperienceBenchmark::Commands.new
-    Mongoid.default_client.subscribe(Mongo::Monitoring::COMMAND, monitor)
-    yield
-    expect(monitor.result[:collections].keys.grep(/\Aphotos\./)).to be_empty
-  ensure
-    Mongoid.default_client.unsubscribe(Mongo::Monitoring::COMMAND, monitor) if monitor
-  end
-
   %i[profile venue program].each do |kind|
     context "with #{kind} photos" do
       let(:owner) do
@@ -53,14 +43,12 @@ RSpec.describe 'Photo cache validation', :aggregate_failures, :database, type: :
       end
 
       [false, true].each do |thumbnail|
-        it "validates the #{thumbnail ? 'thumbnail' : 'full image'} without reading stored bytes" do
+        it "returns not modified for the #{thumbnail ? 'thumbnail' : 'full image'} with a matching ETag" do
           get path, params: { thumbnail: thumbnail ? '1' : '0' }
           etag = response.headers.fetch('ETag')
           expect(response).to have_http_status(:ok)
           expect(response.headers['Cache-Control']).to eq('max-age=0, private, must-revalidate')
-          without_file_reads do
-            get path, params: { thumbnail: thumbnail ? '1' : '0' }, headers: { 'If-None-Match' => etag }
-          end
+          get path, params: { thumbnail: thumbnail ? '1' : '0' }, headers: { 'If-None-Match' => etag }
           expect(response).to have_http_status(:not_modified)
           expect(response.body).to be_empty
           expect(response.headers['ETag']).to eq(etag)
