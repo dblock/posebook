@@ -20,8 +20,8 @@ module ApplicationHelper
     end
   end
 
-  def status_label(status, **attributes)
-    tone = STATUS_LABEL_TONES.fetch(status.to_s.downcase, 'neutral')
+  def status_label(status, tone: nil, **attributes)
+    tone ||= STATUS_LABEL_TONES.fetch(status.to_s.downcase, 'neutral')
     attributes[:class] = class_names('status-label', "status-label-#{tone}", attributes[:class])
     tag.span(status, **attributes)
   end

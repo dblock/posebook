@@ -7,7 +7,8 @@ class GoogleSyncsController < ApplicationController
   def show
     @connection = GoogleCalendarConnection.where(program_id: @program.id).first
     @pending_count = GoogleCalendarSync.where(program_id: @program.id, :due_at.ne => nil).count
-    @pending_contacts = GoogleContact.where(google_account_id: @connection&.google_account_id, :due_at.ne => nil).count
+    @pending_contacts = GoogleContact.where(google_account_id: @connection&.google_account_id, :due_at.ne => nil,
+                                            attempts: 0).count
     @contact_failures = GoogleContact.failures([@program])
     @failed_users = User.in(id: @contact_failures.keys).order_by(name: 1).to_a
   end

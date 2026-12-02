@@ -28,12 +28,25 @@ RSpec.describe 'Google Sync settings', :aggregate_failures, :database, type: :sy
       visit program_google_sync_path(program)
       expect(page).to have_field('Sync Contacts', count: 1, checked: true)
       expect(page).to have_no_field('Google Calendar ID')
+      expect(page).to have_css('.google-sync-status .status-label-success', exact_text: '✓ In Sync')
       # The row wraps rather than overflowing on smaller screens, where font metrics decide the break.
       labels = viewport == :desktop ? %w[Save Reconnect Disconnect] : %w[Save Reconnect]
       tops = labels.map { |label| top_of(find_button(label)) }
       expect(tops.uniq.size).to eq(1), "#{viewport} buttons are at #{tops}"
       expect_no_horizontal_overflow
       capture_screenshot("google-sync-connected-#{viewport}")
+    end
+  end
+
+  it 'shows pending changes as badges instead of In Sync' do
+    connect
+    GoogleContact.enqueue(account, participant.id)
+    each_viewport do |viewport|
+      visit program_google_sync_path(program)
+      expect(page).to have_css('.google-sync-status .status-label-warning', exact_text: '1 Contact Syncing')
+      expect(page).to have_no_text('In Sync')
+      expect_no_horizontal_overflow
+      capture_screenshot("google-sync-pending-#{viewport}")
     end
   end
 
