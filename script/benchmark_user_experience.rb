@@ -232,7 +232,7 @@ module UserExperienceBenchmark
     def program_management_pages(admin)
       %w[calendar history photos edit security schedule schedule/exceptions participants
          coordinators coordinators/new participant_invitations participant_invitations/new
-         applications applications/history google_calendar organizer_bookings/new].map do |section|
+         applications applications/history google_sync organizer_bookings/new].map do |section|
         ["Program #{section.tr('/', ' ').titleize}", admin, "#{@program_path}/#{section}"]
       end
     end

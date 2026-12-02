@@ -27,7 +27,7 @@ RSpec.describe 'Google Contacts sync failures', :aggregate_failures, :database, 
     expect(SystemEvent.errors.where(kind: 'google_contact_failed', :user_id.in => [participant.id, coordinator.id])
                       .pluck(:user_id))
       .to contain_exactly(participant.id, coordinator.id)
-    get program_google_calendar_path(program)
+    get program_google_sync_path(program)
     expect(response.parsed_body.text).to include('2 contacts failed to sync')
     expect(badge(participant).text).to include('Avery Model', 'Server')
     get program_participants_path(program)
@@ -43,7 +43,7 @@ RSpec.describe 'Google Contacts sync failures', :aggregate_failures, :database, 
     expect(SystemEvent.where(kind: 'google_contact_recovered', user_id: participant.id)).to exist
     get program_participants_path(program)
     expect(badge(participant)).to be_nil
-    get program_google_calendar_path(program)
+    get program_google_sync_path(program)
     expect(response.parsed_body.at_css('.contact-sync-failures')).to be_nil
   end
 end

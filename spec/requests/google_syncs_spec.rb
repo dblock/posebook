@@ -34,8 +34,8 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
 
   def authorize(contacts: '0')
     sign_in(organizer)
-    post program_google_calendar_path(program),
-         params: { google_calendar: { calendar_id: calendar_id, private_calendar: '1', sync_contacts: contacts } }
+    post program_google_sync_path(program),
+         params: { google_sync: { calendar_id: calendar_id, private_calendar: '1', sync_contacts: contacts } }
     Rack::Utils.parse_query(URI.parse(response.location).query)['state']
   end
 
@@ -174,32 +174,34 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
   end
 
   it 'restricts connection settings to the program managers' do
-    get program_google_calendar_path(program)
+    get program_google_sync_path(program)
     expect(response).to redirect_to(new_session_path)
     sign_in(create_user)
-    get program_google_calendar_path(program)
+    get program_google_sync_path(program)
     expect(response).to have_http_status(:not_found)
     sign_in(organizer)
-    get program_google_calendar_path(program)
-    expect(response.body).to include('Google Calendar', 'private')
-    expect(response.parsed_body.at_css('[name="google_calendar[private_calendar]"][type="checkbox"]')['required'])
+    get program_google_sync_path(program)
+    expect(response.parsed_body.at_css('h1').text).to eq('Google Sync')
+    expect(response.parsed_body.at_css('[name="google_sync[private_calendar]"][type="checkbox"]')['required'])
       .to be_present
+    expect(response.parsed_body.css('main input[type="submit"], main button').map { it['value'] || it.text })
+      .to eq(['Connect'])
   end
 
-  it 'shows a short unavailable Google Calendar message to managers and administrators' do
+  it 'shows a short unavailable Google Sync message to managers and administrators' do
     ENV.delete('GOOGLE_CALENDAR_CLIENT_ID')
     [organizer, create_user(roles: ['system_admin'])].each do |viewer|
       sign_in(viewer)
-      get program_google_calendar_path(program)
-      expect(response.parsed_body.css('main > p').map(&:text)).to eq(['Google Calendar is not available.'])
-      expect(response.parsed_body.at_css('[name="google_calendar[calendar_id]"]')).to be_nil
+      get program_google_sync_path(program)
+      expect(response.parsed_body.css('main > p').map(&:text)).to eq(['Google Sync is not available.'])
+      expect(response.parsed_body.at_css('[name="google_sync[calendar_id]"]')).to be_nil
     end
   end
 
   it 'requires explicit private-calendar confirmation before redirecting to Google' do
     sign_in(organizer)
-    post program_google_calendar_path(program), params: { google_calendar: { calendar_id: calendar_id } }
-    expect(response).to redirect_to(program_google_calendar_path(program))
+    post program_google_sync_path(program), params: { google_sync: { calendar_id: calendar_id } }
+    expect(response).to redirect_to(program_google_sync_path(program))
     expect(GoogleCalendarConnection.count).to eq(0)
   end
 
@@ -218,7 +220,7 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     allow(GoogleCalendarConnection).to receive(:service).and_call_original
     expect(connection.reload.service.authorization.refresh_token).to eq('synthetic-refresh-token')
     expect(GoogleCalendarSync.where(program_id: program.id).count).to eq(1)
-    expect(response).to redirect_to(program_google_calendar_path(program))
+    expect(response).to redirect_to(program_google_sync_path(program))
     get google_calendar_callback_path, params: { state: state, code: 'synthetic-code' }
     expect(response).to have_http_status(:forbidden)
   end
@@ -236,7 +238,7 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     state = authorize
     mock_exchange(role: 'reader')
     get google_calendar_callback_path, params: { state: state, code: 'synthetic-code' }
-    expect(response).to redirect_to(program_google_calendar_path(program))
+    expect(response).to redirect_to(program_google_sync_path(program))
     expect(GoogleCalendarConnection.count).to eq(0)
   end
 
@@ -251,18 +253,18 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     connection, booking, sync = response_snapshot
     sync.set(due_at: nil)
     sign_in(organizer)
-    get program_google_calendar_path(program)
-    expect(response.parsed_body.at_css('[name="google_calendar[sync_calendar]"][type="checkbox"]')['checked'])
+    get program_google_sync_path(program)
+    expect(response.parsed_body.at_css('[name="google_sync[sync_calendar]"][type="checkbox"]')['checked'])
       .to be_present
-    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '0' } }
+    patch program_google_sync_path(program), params: { google_sync: { sync_calendar: '0' } }
     expect(flash[:notice]).to include('Calendar sync turned off')
     expect(connection.reload.sync_calendar).to be(false)
     expect(sync.reload.due_at).to be_present
     sync.set(due_at: nil, fingerprint: nil)
-    get program_google_calendar_path(program)
-    expect(response.parsed_body.at_css('[name="google_calendar[sync_calendar]"][type="checkbox"]')['checked']).to be_nil
+    get program_google_sync_path(program)
+    expect(response.parsed_body.at_css('[name="google_sync[sync_calendar]"][type="checkbox"]')['checked']).to be_nil
     expect(response.parsed_body.at_css('.google-calendar-rsvp')).to be_nil
-    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '1' } }
+    patch program_google_sync_path(program), params: { google_sync: { sync_calendar: '1' } }
     expect(connection.reload.sync_calendar).to be(true)
     expect(GoogleCalendarSync.find(booking.id).due_at).to be_present
   end
@@ -270,11 +272,11 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
   it 'restricts sync options to managers of a connected program' do
     connection = response_connection
     sign_in(create_user)
-    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '0' } }
+    patch program_google_sync_path(program), params: { google_sync: { sync_calendar: '0' } }
     expect(response).to have_http_status(:not_found)
     connection.update!(enabled: false)
     sign_in(organizer)
-    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '0' } }
+    patch program_google_sync_path(program), params: { google_sync: { sync_calendar: '0' } }
     expect(flash[:alert]).to eq('Connect a Google Calendar first.')
     expect(connection.reload.sync_calendar).to be(true)
   end
@@ -315,8 +317,8 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
   it 'asks Google for contacts permission when contacts sync is turned on without it' do
     connection = response_connection
     sign_in(organizer)
-    patch program_google_calendar_path(program),
-          params: { google_calendar: { sync_calendar: '0', sync_contacts: '1' } }
+    patch program_google_sync_path(program),
+          params: { google_sync: { sync_calendar: '0', sync_contacts: '1' } }
     expect(Rack::Utils.parse_query(URI.parse(response.location).query)['scope'])
       .to include(GoogleCalendarConnection::CONTACTS_SCOPE)
     expect(connection.reload).to have_attributes(sync_calendar: false, sync_contacts: false)
@@ -328,15 +330,37 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     participant = create_user
     grant_participant_access(program, participant)
     sign_in(organizer)
-    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '1', sync_contacts: '1' } }
+    patch program_google_sync_path(program), params: { google_sync: { sync_calendar: '1', sync_contacts: '1' } }
     expect(flash[:notice]).to include('Contacts sync is on')
     expect(GoogleContact.where(google_account_id: 'synthetic-account').pluck(:user_id)).to include(participant.id)
-    get program_google_calendar_path(program)
-    expect(response.parsed_body.at_css('[name="google_calendar[sync_contacts]"][type="checkbox"]')['checked'])
+    get program_google_sync_path(program)
+    expect(response.parsed_body.css('[name="google_sync[sync_contacts]"][type="checkbox"]').sole['checked'])
       .to be_present
-    patch program_google_calendar_path(program), params: { google_calendar: { sync_calendar: '1', sync_contacts: '0' } }
+    patch program_google_sync_path(program), params: { google_sync: { sync_calendar: '1', sync_contacts: '0' } }
     expect(flash[:notice]).to include('Contacts sync is off')
     expect(connection.reload.sync_contacts).to be(false)
+  end
+
+  it 'shows a connected program one set of options with its actions in one row' do
+    response_connection
+    sign_in(organizer)
+    get program_google_sync_path(program)
+    page = response.parsed_body
+    expect(page.css('[name="google_sync[sync_contacts]"][type="checkbox"]').size).to eq(1)
+    expect(page.at_css('input[type="text"][name="google_sync[calendar_id]"]')).to be_nil
+    expect(page.css('.participant-actions button').map { it.text.strip }).to eq(%w[Save Reconnect Disconnect])
+  end
+
+  it 'reconnects the same calendar with its current contacts setting' do
+    response_connection.update!(sync_contacts: true)
+    sign_in(organizer)
+    get program_google_sync_path(program)
+    form = response.parsed_body.css('form').find { it.at_css('button')&.text&.strip == 'Reconnect' }
+    fields = form.css('input[type="hidden"]').to_h { [it['name'], it['value']] }
+    expect(fields).to include('google_sync[calendar_id]' => calendar_id, 'google_sync[sync_contacts]' => '1')
+    post form['action'], params: fields
+    expect(Rack::Utils.parse_query(URI.parse(response.location).query)['scope'].split)
+      .to match_array(GoogleCalendarConnection::SCOPES)
   end
 
   it 'clears stored credentials on disconnect without deleting external events' do
@@ -345,15 +369,15 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     connection.refresh_token = 'synthetic-refresh-token'
     track_record(connection.tap(&:save!))
     sign_in(organizer)
-    delete program_google_calendar_path(program)
+    delete program_google_sync_path(program)
     expect(connection.reload).to have_attributes(enabled: false, encrypted_refresh_token: nil)
-    expect(response).to redirect_to(program_google_calendar_path(program))
+    expect(response).to redirect_to(program_google_sync_path(program))
   end
 
   it 'keeps a copy of the credentials to remove contacts after disconnect' do
     contacts_connection('old-account')
     sign_in(organizer)
-    delete program_google_calendar_path(program)
+    delete program_google_sync_path(program)
     expect(GoogleContactCleanup.find_by(google_account_id: 'old-account').encrypted_refresh_token).to be_present
     expect(GoogleContact.find_by(google_account_id: 'old-account').due_at).to be_present
   ensure

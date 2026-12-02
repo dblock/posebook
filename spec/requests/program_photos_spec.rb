@@ -51,7 +51,7 @@ RSpec.describe 'Program photos', :aggregate_failures, :database, type: :request 
     expect(groups.map { |group| group.css('a').map(&:text) })
       .to eq([%w[Program Calendar Photos Participants Settings]])
     expect(response.parsed_body.css('.program-secondary-tabs a').map(&:text))
-      .to eq(['Details', 'Notifications', 'Google Calendar'])
+      .to eq(['Details', 'Notifications', 'Google Sync'])
     expect(response.parsed_body.at_css('.program-tabs .tab-separator')).to be_nil
     expect(response.parsed_body.at_css('.breadcrumbs [aria-current="page"]').text).to eq('Details')
     delete session_path

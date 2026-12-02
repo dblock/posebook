@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class GoogleCalendarsController < ApplicationController
+class GoogleSyncsController < ApplicationController
   before_action :require_authentication
   before_action :find_program
 
@@ -13,10 +13,10 @@ class GoogleCalendarsController < ApplicationController
   end
 
   def create
-    attributes = params.expect(google_calendar: %i[calendar_id private_calendar sync_contacts])
+    attributes = params.expect(google_sync: %i[calendar_id private_calendar sync_contacts])
     calendar_id = attributes[:calendar_id].to_s.strip
     error = connection_error(calendar_id, attributes[:private_calendar])
-    return redirect_to program_google_calendar_path(@program), alert: t("google_calendar.#{error}") if error
+    return redirect_to program_google_sync_path(@program), alert: t("google_calendar.#{error}") if error
 
     authorize_calendar(calendar_id, contacts: attributes[:sync_contacts] == '1')
   end
@@ -24,13 +24,13 @@ class GoogleCalendarsController < ApplicationController
   def update
     connection = GoogleCalendarConnection.where(program_id: @program.id, enabled: true).first
     alert = t('google_calendar.not_connected')
-    return redirect_to program_google_calendar_path(@program), alert: alert unless connection
+    return redirect_to program_google_sync_path(@program), alert: alert unless connection
 
     update = GoogleSyncOptionsUpdate.new(connection, **sync_options)
     notice = update.apply
     return authorize_calendar(connection.calendar_id, contacts: true) if update.authorization_required?
 
-    redirect_to program_google_calendar_path(@program), notice: notice
+    redirect_to program_google_sync_path(@program), notice: notice
   end
 
   def destroy
@@ -40,13 +40,13 @@ class GoogleCalendarsController < ApplicationController
         connection.update!(enabled: false, encrypted_refresh_token: nil)
       end
     end
-    redirect_to program_google_calendar_path(@program), notice: t('google_calendar.disconnected')
+    redirect_to program_google_sync_path(@program), notice: t('google_calendar.disconnected')
   end
 
   private
 
   def sync_options
-    options = params.expect(google_calendar: %i[sync_calendar sync_contacts])
+    options = params.expect(google_sync: %i[sync_calendar sync_contacts])
     { sync_calendar: options[:sync_calendar] == '1', sync_contacts: options[:sync_contacts] == '1' }
   end
 
