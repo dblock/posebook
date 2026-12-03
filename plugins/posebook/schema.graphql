@@ -1,0 +1,348 @@
+type Booking {
+  attendanceConfirmedAt: ISO8601DateTime
+  attendanceConfirmedById: ID
+  changedAt: ISO8601DateTime
+  changedById: ID
+  createdAt: ISO8601DateTime!
+  createdById: ID
+
+  """
+  In the program time zone.
+  """
+  date: ISO8601Date!
+
+  """
+  As shown on the web, such as Booked or Completed.
+  """
+  displayStatus: String!
+  endsAt: ISO8601DateTime!
+  genderOverrideReason: String
+  id: ID!
+
+  """
+  The booking this one replaced.
+  """
+  previousBooking: Booking
+
+  """
+  Why it was canceled or rescheduled.
+  """
+  reason: String
+  scheduledEndsAt: ISO8601DateTime
+  startsAt: ISO8601DateTime!
+
+  """
+  confirmed, canceled, or rescheduled.
+  """
+  status: String!
+  timeZone: String!
+  updatedAt: ISO8601DateTime!
+  user: User!
+}
+
+"""
+A page of Bookings.
+"""
+type BookingPage {
+  """
+  Pass as `cursor` for the next page, if any.
+  """
+  nextCursor: String
+  nodes: [Booking!]!
+
+  """
+  Pass as `cursor` for the previous page, if any.
+  """
+  previousCursor: String
+}
+
+"""
+An ISO 8601-encoded date
+"""
+scalar ISO8601Date @specifiedBy(url: "https://tools.ietf.org/html/rfc3339")
+
+"""
+An ISO 8601-encoded datetime
+"""
+scalar ISO8601DateTime @specifiedBy(url: "https://tools.ietf.org/html/rfc3339")
+
+type Program {
+  active: Boolean!
+
+  """
+  Markdown.
+  """
+  applicationInstructions: String
+  applicationMessagePlaceholder: String
+  applicationsEnabled: Boolean!
+
+  """
+  0 for Sunday through 6 for Saturday.
+  """
+  availableWeekdays: [String!]!
+  bookingHorizonMonths: Int!
+
+  """
+  Bookings by end time.
+  """
+  bookings(
+    """
+    A cursor from a previous page.
+    """
+    cursor: String
+
+    """
+    Latest first.
+    """
+    descending: Boolean
+    endsAfter: ISO8601DateTime
+    endsBefore: ISO8601DateTime
+
+    """
+    confirmed, canceled, or rescheduled.
+    """
+    status: String
+  ): BookingPage!
+  calendarInvitationLeadMinutes: Int!
+  createdAt: ISO8601DateTime!
+
+  """
+  Markdown.
+  """
+  description: String
+
+  """
+  HH:MM.
+  """
+  endTime: String
+  firstBookableDate: ISO8601Date
+  id: ID!
+
+  """
+  Private instructions for participants, Markdown.
+  """
+  instructions: String
+
+  """
+  Coordinators and participants, oldest first.
+  """
+  memberships(
+    """
+    A cursor from a previous page.
+    """
+    cursor: String
+
+    """
+    participant or program_coordinator.
+    """
+    role: String
+  ): ProgramMembershipPage!
+  name: String!
+  noConsecutiveGenders: [String!]!
+  participantLabel: String!
+
+  """
+  Decimal.
+  """
+  pay: String!
+  primaryPhotoId: ID
+  programLabel: String!
+  slug: String!
+
+  """
+  HH:MM.
+  """
+  startTime: String!
+
+  """
+  IANA time zone.
+  """
+  timeZone: String!
+  updatedAt: ISO8601DateTime!
+  venue: Venue!
+}
+
+type ProgramMembership {
+  bookingInvitedAt: ISO8601DateTime
+  bookingInvitedById: ID
+  createdAt: ISO8601DateTime!
+  displayNameOverride: String
+  id: ID!
+  instagramHidden: Boolean!
+
+  """
+  Private coordinator notes.
+  """
+  notes: String
+  participantPauseReason: String
+  participantPaused: Boolean!
+  photosHidden: Boolean!
+
+  """
+  participant, program_coordinator, or both.
+  """
+  roles: [String!]!
+  updatedAt: ISO8601DateTime!
+  user: User!
+}
+
+"""
+A page of ProgramMemberships.
+"""
+type ProgramMembershipPage {
+  """
+  Pass as `cursor` for the next page, if any.
+  """
+  nextCursor: String
+  nodes: [ProgramMembership!]!
+
+  """
+  Pass as `cursor` for the previous page, if any.
+  """
+  previousCursor: String
+}
+
+"""
+A page of Programs.
+"""
+type ProgramPage {
+  """
+  Pass as `cursor` for the next page, if any.
+  """
+  nextCursor: String
+  nodes: [Program!]!
+
+  """
+  Pass as `cursor` for the previous page, if any.
+  """
+  previousCursor: String
+}
+
+type Query {
+  """
+  A program you manage, by ID or slug.
+  """
+  program(id: ID!): Program
+
+  """
+  Programs you manage, by name.
+  """
+  programs(
+    """
+    A cursor from a previous page.
+    """
+    cursor: String
+  ): ProgramPage!
+
+  """
+  You, or anyone with a membership or booking in a program you manage.
+  """
+  user(id: ID!): User
+
+  """
+  One of those venues, by ID or slug.
+  """
+  venue(id: ID!): Venue
+
+  """
+  Venues you coordinate or whose programs you manage, by name.
+  """
+  venues(
+    """
+    A cursor from a previous page.
+    """
+    cursor: String
+  ): VenuePage!
+
+  """
+  The token's user.
+  """
+  viewer: User!
+}
+
+type User {
+  active: Boolean!
+
+  """
+  Whether application reminders are emailed. Only on your own user.
+  """
+  applicationRemindersEnabled: Boolean
+
+  """
+  Whether booking reminders are emailed. Only on your own user.
+  """
+  bookingRemindersEnabled: Boolean
+
+  """
+  Whether coordinator alerts are emailed. Only on your own user.
+  """
+  coordinatorNotificationsEnabled: Boolean
+  createdAt: ISO8601DateTime!
+  displayName: String
+  email: String!
+
+  """
+  When the email address was verified. Only on your own user.
+  """
+  emailVerifiedAt: ISO8601DateTime
+  gender: String
+  id: ID!
+
+  """
+  Shown on other users only when they allow tagging and are active.
+  """
+  instagramHandle: String
+  instagramTaggingAllowed: Boolean!
+  name: String!
+
+  """
+  Email address awaiting verification. Only on your own user.
+  """
+  pendingEmail: String
+
+  """
+  E.164.
+  """
+  phone: String
+  primaryProfilePhotoId: ID
+
+  """
+  System roles, such as system_admin. Only on your own user.
+  """
+  roles: [String!]
+  updatedAt: ISO8601DateTime!
+}
+
+type Venue {
+  active: Boolean!
+  address: String
+  createdAt: ISO8601DateTime!
+
+  """
+  Markdown.
+  """
+  description: String
+  googleMapsUrl: String
+  id: ID!
+  instagramHandle: String
+  name: String!
+  primaryPhotoId: ID
+  slug: String!
+  updatedAt: ISO8601DateTime!
+}
+
+"""
+A page of Venues.
+"""
+type VenuePage {
+  """
+  Pass as `cursor` for the next page, if any.
+  """
+  nextCursor: String
+  nodes: [Venue!]!
+
+  """
+  Pass as `cursor` for the previous page, if any.
+  """
+  previousCursor: String
+}

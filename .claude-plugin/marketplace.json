@@ -1,0 +1,14 @@
+{
+  "name": "posebook",
+  "description": "Agent skills for Posebook, the figure-drawing session booking app.",
+  "owner": {
+    "name": "Daniel Doubrovkine"
+  },
+  "plugins": [
+    {
+      "name": "posebook",
+      "source": "./plugins/posebook",
+      "description": "Ask Posebook who is posing and when, look up participants and rosters, and query its GraphQL API with your API token."
+    }
+  ]
+}

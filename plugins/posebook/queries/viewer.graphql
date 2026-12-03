@@ -1,0 +1,4 @@
+# The token's account; use it to check that the token works.
+query Viewer {
+  viewer { id name email roles }
+}

@@ -30,6 +30,7 @@ The one-minute promo above, its captions, and its sources are in [artwork/promo]
 - [Venues, programs, and bookings](docs/usage/venues-and-bookings.md)
 - [Organizing venues and programs](docs/usage/organizing-a-venue.md)
 - [API](docs/api.md)
+- [Agent skills](plugins/posebook/README.md)
 
 ## Contributing
 

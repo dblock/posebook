@@ -5,8 +5,10 @@ require 'rails_helper'
 RSpec.describe PosebookSchema, :aggregate_failures do
   types = described_class.types.values.select { it.respond_to?(:model) && it.model }
 
-  it 'matches docs/schema.graphql; run `bundle exec rake graphql:schema` after changing it' do
-    expect(Rails.root.join('docs/schema.graphql').read).to eq("#{described_class.to_definition.strip}\n")
+  %w[docs/schema.graphql plugins/posebook/schema.graphql].each do |path|
+    it "matches #{path}; run `bundle exec rake graphql:schema` after changing it" do
+      expect(Rails.root.join(path).read).to eq("#{described_class.to_definition.strip}\n")
+    end
   end
 
   types.each do |type|

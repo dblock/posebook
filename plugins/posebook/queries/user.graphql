@@ -1,0 +1,6 @@
+# One person with a membership or booking in a managed program, or the account itself.
+query User($id: ID!) {
+  user(id: $id) {
+    id name displayName active gender phone email instagramHandle instagramTaggingAllowed createdAt
+  }
+}

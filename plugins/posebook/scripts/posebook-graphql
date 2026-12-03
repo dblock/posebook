@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Sends a GraphQL query to Posebook as the API token's account and prints the JSON response.
+#
+#   posebook-graphql QUERY_FILE [VARIABLES_JSON]
+#
+# QUERY_FILE is a .graphql file, or - to read the query from standard input. The token comes from POSEBOOK_TOKEN or
+# else the file at POSEBOOK_TOKEN_FILE (default ~/.config/posebook/token); it is sent in a header read from a file
+# descriptor, so it never appears in the process list, and it is never printed. POSEBOOK_URL defaults to the hosted
+# instance. Exits 1 when the request or any GraphQL field fails, printing the errors to standard error.
+set -euo pipefail
+
+usage='Usage: posebook-graphql QUERY_FILE [VARIABLES_JSON].'
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+  echo "$usage" >&2
+  exit 2
+fi
+for tool in curl jq; do
+  if ! command -v "$tool" >/dev/null; then
+    echo "posebook-graphql needs $tool; install it and try again." >&2
+    exit 2
+  fi
+done
+
+url="${POSEBOOK_URL:-https://posebook.dblock.org}"
+token_file="${POSEBOOK_TOKEN_FILE:-$HOME/.config/posebook/token}"
+token="${POSEBOOK_TOKEN:-}"
+if [ -z "$token" ] && [ -r "$token_file" ]; then
+  token="$(tr -d '[:space:]' < "$token_file")"
+fi
+if [ -z "$token" ]; then
+  echo "No Posebook API token: set POSEBOOK_TOKEN or save one to $token_file." >&2
+  exit 2
+fi
+
+query_file="$1"
+[ "$query_file" = - ] && query_file=/dev/stdin
+if [ "$query_file" != /dev/stdin ] && [ ! -r "$query_file" ]; then
+  echo "Cannot read the query file $query_file." >&2
+  exit 2
+fi
+variables="${2:-}"
+[ -n "$variables" ] || variables='{}'
+if ! printf '%s' "$variables" | jq -e 'type == "object"' >/dev/null 2>&1; then
+  echo "VARIABLES_JSON must be a JSON object, such as '{\"program\": \"figure-drawing\"}'." >&2
+  exit 2
+fi
+body="$(jq -n --rawfile query "$query_file" --argjson variables "$variables" '{query: $query, variables: $variables}')"
+
+if ! response="$(curl -sS --fail-with-body -H 'Content-Type: application/json' \
+  -H @<(printf 'Authorization: Bearer %s\n' "$token") --data-binary "$body" "${url%/}/graphql")"; then
+  printf '%s\n' "$response" | jq -r '.errors[]?.message' >&2 2>/dev/null || printf '%s\n' "$response" >&2
+  exit 1
+fi
+
+printf '%s\n' "$response"
+if printf '%s\n' "$response" | jq -e '.errors | length > 0' >/dev/null; then
+  printf '%s\n' "$response" | jq -r '.errors[] | .message + (if .path then " (\(.path | map(tostring) | join(".")))" else "" end)' >&2
+  exit 1
+fi
