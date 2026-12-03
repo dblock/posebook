@@ -26,7 +26,7 @@ jobs:
       environment: '{"MONGODB_TEST_URI":"mongodb://127.0.0.1:27017/posebook_test?replicaSet=rs0"}'
       artifacts: coverage/.resultset.json
       setup: |
-        docker run --detach --name posebook-mongodb --publish 27017:27017 mongo:8.0 --replSet rs0 --bind_ip_all &
+        docker run --detach --name posebook-mongodb --publish 27017:27017 --tmpfs /data/db --tmpfs /data/configdb mongo:8.0 --replSet rs0 --bind_ip_all &
         database_pid=$!
         sudo apt-get update -qq
         sudo apt-get install --no-install-recommends -y libvips42t64 eatmydata
