@@ -220,6 +220,21 @@ type ProgramPage {
 
 type Query {
   """
+  Failed jobs and other system events, latest first; system admins only.
+  """
+  events(
+    """
+    A cursor from a previous page.
+    """
+    cursor: String
+
+    """
+    info or error.
+    """
+    level: String
+  ): SystemEventPage!
+
+  """
   A program you manage, by ID or slug.
   """
   program(id: ID!): Program
@@ -258,6 +273,53 @@ type Query {
   The token's user.
   """
   viewer: User!
+}
+
+type SystemEvent {
+  """
+  Error stack, innermost frame first.
+  """
+  backtrace: [String!]
+  createdAt: ISO8601DateTime!
+
+  """
+  As shown on the web.
+  """
+  description: String!
+  id: ID!
+
+  """
+  Such as job_failed.
+  """
+  kind: String!
+
+  """
+  info or error.
+  """
+  level: String!
+
+  """
+  Details, with a redacted error summary.
+  """
+  message: String
+  program: Program
+  user: User
+}
+
+"""
+A page of SystemEvents.
+"""
+type SystemEventPage {
+  """
+  Pass as `cursor` for the next page, if any.
+  """
+  nextCursor: String
+  nodes: [SystemEvent!]!
+
+  """
+  Pass as `cursor` for the previous page, if any.
+  """
+  previousCursor: String
 }
 
 type User {

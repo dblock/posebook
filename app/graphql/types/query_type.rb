@@ -14,6 +14,9 @@ module Types
     field :user, UserType, 'You, or anyone with a membership or booking in a program you manage.' do
       argument :id, ID
     end
+    paged :events, SystemEventType, 'Failed jobs and other system events, latest first; system admins only.' do
+      argument :level, String, 'info or error.', required: false
+    end
 
     def viewer = context[:current_user]
 
@@ -31,6 +34,11 @@ module Types
       programs = managed_programs.distinct(:_id)
       User.find(id) if ProgramMembership.exists?(:program_id.in => programs, user_id: id) ||
                        Booking.exists?(:program_id.in => programs, user_id: id)
+    end
+
+    def events(cursor: nil, level: nil)
+      events = viewer.system_admin? ? SystemEvent.includes(:user, :program) : SystemEvent.none
+      page((level ? events.where(level:) : events).order_by(created_at: :desc), cursor)
     end
 
     private

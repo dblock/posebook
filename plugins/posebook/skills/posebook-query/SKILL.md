@@ -1,6 +1,6 @@
 ---
 name: posebook-query
-description: Answer any question about Posebook venues, programs, rosters, bookings, or people by writing GraphQL queries against its read-only API with the user's API token, and set up the token. Use for Posebook questions that the schedule, people, and roster skills do not cover, such as counts, trends, or cancellation reasons, or when the token needs setting up.
+description: Answer any question about Posebook venues, programs, rosters, bookings, people, or, for system admins, system events such as failed jobs and sync errors, by writing GraphQL queries against its read-only API with the user's API token, and set up the token. Use for Posebook questions that the schedule, people, and roster skills do not cover, such as counts, trends, or cancellation reasons, or when the token needs setting up.
 ---
 
 # Posebook Query
