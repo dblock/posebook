@@ -1,0 +1,10 @@
+# Programs the account manages, by name, with their venues and session hours.
+query Programs($cursor: String) {
+  programs(cursor: $cursor) {
+    nodes {
+      id slug name active timeZone startTime endTime availableWeekdays
+      venue { name address }
+    }
+    nextCursor
+  }
+}

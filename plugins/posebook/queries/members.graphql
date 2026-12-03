@@ -1,0 +1,13 @@
+# One program's members, oldest first, optionally only participants or program coordinators.
+query Members($program: ID!, $role: String, $cursor: String) {
+  program(id: $program) {
+    id name participantLabel
+    memberships(role: $role, cursor: $cursor) {
+      nodes {
+        roles displayNameOverride participantPaused participantPauseReason notes bookingInvitedAt createdAt
+        user { id name displayName active gender phone email instagramHandle }
+      }
+      nextCursor
+    }
+  }
+}

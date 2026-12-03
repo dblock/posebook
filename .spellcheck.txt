@@ -244,3 +244,5 @@ previousCursor
 startsAt
 backtrace
 rubylibdir
+claude
+timeZone

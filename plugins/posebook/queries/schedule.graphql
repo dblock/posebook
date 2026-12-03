@@ -1,0 +1,17 @@
+# Confirmed bookings in every managed program that end within a time window, by end time.
+query Schedule($endsAfter: ISO8601DateTime!, $endsBefore: ISO8601DateTime!, $cursor: String) {
+  programs(cursor: $cursor) {
+    nodes {
+      id slug name timeZone participantLabel
+      venue { name address }
+      bookings(status: "confirmed", endsAfter: $endsAfter, endsBefore: $endsBefore) {
+        nodes {
+          date startsAt endsAt displayStatus
+          user { id name displayName gender phone email instagramHandle }
+        }
+        nextCursor
+      }
+    }
+    nextCursor
+  }
+}

@@ -14,6 +14,10 @@ curl -H 'Authorization: Bearer posebook_...' -H 'Content-Type: application/json'
   https://posebook.example/graphql
 ```
 
+## Agent Skills
+
+The [posebook plugin](../plugins/posebook/README.md) gives Claude Code and GitHub Copilot CLI skills that use this API to tell who is posing on a day, look up people and rosters, and answer other questions with your token.
+
 ## Queries
 
 | Field      | Returns                                                                                       |

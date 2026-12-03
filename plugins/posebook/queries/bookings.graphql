@@ -1,0 +1,16 @@
+# One program's bookings by end time, optionally by status, window, and latest first.
+query Bookings($program: ID!, $status: String, $endsAfter: ISO8601DateTime, $endsBefore: ISO8601DateTime,
+               $descending: Boolean, $cursor: String) {
+  program(id: $program) {
+    id name timeZone
+    bookings(status: $status, endsAfter: $endsAfter, endsBefore: $endsBefore, descending: $descending,
+             cursor: $cursor) {
+      nodes {
+        id date startsAt endsAt status displayStatus reason attendanceConfirmedAt createdAt changedAt
+        previousBooking { date startsAt }
+        user { id name displayName }
+      }
+      nextCursor
+    }
+  }
+}

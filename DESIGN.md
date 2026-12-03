@@ -193,6 +193,8 @@ Failures are stored as `ErrorReport` summaries, the exception class and message,
 
 Only personal bearer tokens authenticate the API, never browser sessions, so it needs no CSRF protection. Tokens store a SHA-256 digest of a random secret shown once, belong to one active account, record its session version so password, email, and deactivation changes revoke them, and update `last_used_at` at most once a minute.
 
+The `posebook` agent plugin in `plugins/posebook`, listed by the repository's Claude Code marketplace, packages skills over this API, such as who is posing on a day. Its skills share saved queries, checked against the schema in tests, and one `curl` and `jq` script that reads the token from `POSEBOOK_TOKEN` or a private file and sends it in a header from a file descriptor, so it never appears in a process list, a prompt, or output. The API has no name search or per-person bookings, so the skills page through rosters and program bookings and filter them; they keep no data between questions.
+
 ## Architecture and Deployment
 
 Rails 8.1 server-rendered views, Ruby 4.0, Mongoid 9.1, and MongoDB 8.0 form the runtime. MongoDB replica-set transactions and public framework/provider APIs are required. `Gemfile.lock` is committed because this is an application.

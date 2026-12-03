@@ -81,7 +81,7 @@ Forms and navigation must work without JavaScript. Interface changes require rea
 
 ## API
 
-Every change to a model exposed in `app/graphql/types/` updates its type in the same change: expose the field or exclude it with a reason in `exposes`; never expose secrets, digests, or internal counters. Resolve records through the same scopes as the web pages, so out-of-scope records are `null`, and page lists with `CursorPage`. Keep the schema additive and run `bundle exec rake graphql:schema` to update `docs/schema.graphql`.
+Every change to a model exposed in `app/graphql/types/` updates its type in the same change: expose the field or exclude it with a reason in `exposes`; never expose secrets, digests, or internal counters. Resolve records through the same scopes as the web pages, so out-of-scope records are `null`, and page lists with `CursorPage`. Keep the schema additive and run `bundle exec rake graphql:schema` to update `docs/schema.graphql` and `plugins/posebook/schema.graphql`. The agent skills in `plugins/posebook` query only through the files in its `queries` directory and its `posebook-graphql` script, which `spec/plugins/posebook_plugin_spec.rb` validates against the schema and a test server; update them when the API changes, and keep the plugin read-only and the token out of output.
 
 ## Validation and Documentation
 
