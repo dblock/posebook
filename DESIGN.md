@@ -189,7 +189,7 @@ Failures are stored as `ErrorReport` summaries, the exception class and message,
 
 ## API
 
-`POST /graphql` serves a read-only graphql-ruby schema, `PosebookSchema`. Types that expose a model declare it with `exposes` and list fields explicitly; `spec/graphql/posebook_schema_spec.rb` holds every stored field to being exposed or excluded with a reason, so the API cannot fall behind the models or leak a new private field, and keeps `docs/schema.graphql` current. Lists are `CursorPage` pages with opaque cursors, never offsets. Authorization reuses the web scopes, such as `Program.managed_by` and venue coordination, and out-of-scope records are `null`, so the API never reveals what exists beyond the account's reach.
+`POST /graphql` serves a read-only graphql-ruby schema, `PosebookSchema`. Types that expose a model declare it with `exposes` and list fields explicitly; `spec/graphql/posebook_schema_spec.rb` holds every stored field to being exposed or excluded with a reason, so the API cannot fall behind the models or leak a new private field, and keeps `docs/schema.graphql` current. Lists are `CursorPage` pages with opaque cursors, never offsets. Authorization reuses the web scopes, such as `Program.managed_by` and venue coordination, system events are listed only to system admins, and out-of-scope records are `null`, so the API never reveals what exists beyond the account's reach.
 
 Only personal bearer tokens authenticate the API, never browser sessions, so it needs no CSRF protection. Tokens store a SHA-256 digest of a random secret shown once, belong to one active account, record its session version so password, email, and deactivation changes revoke them, and update `last_used_at` at most once a minute.
 

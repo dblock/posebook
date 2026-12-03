@@ -13,8 +13,9 @@ module Types
         @model = model
         @excluded = exclude.merge(HISTORY.select { |name, _| model.fields.key?(name.to_s) })
         field :id, GraphQL::Types::ID, null: false
-        field :created_at, GraphQL::Types::ISO8601DateTime, null: false
-        field :updated_at, GraphQL::Types::ISO8601DateTime, null: false
+        %i[created_at updated_at].each do |name|
+          field name, GraphQL::Types::ISO8601DateTime, null: false if model.fields.key?(name.to_s)
+        end
       end
 
       # A CursorPage of this type: its records and the cursors of the next and previous pages.

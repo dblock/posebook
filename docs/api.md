@@ -28,7 +28,8 @@ The [posebook plugin](../plugins/posebook/README.md) gives Claude Code and GitHu
 | `venues`   | Venues the account coordinates or whose programs it manages, by name.                         |
 | `venue`    | One of those venues, by ID or slug.                                                           |
 | `user`     | You, or anyone with a membership or booking in a managed program, with their contact details. |
+| `events`   | Admin **Events**, such as failed jobs, latest first; empty unless you are a system admin.     |
 
-Records outside the account's reach are `null`, as are unknown IDs. Account settings such as `roles` and reminder preferences are `null` on other users, and their Instagram handle appears only when they allow tagging. `memberships` takes `role` (`participant` or `program_coordinator`); `bookings` take `status`, `endsAfter`, `endsBefore`, and `descending`, and are ordered by end time.
+Records outside the account's reach are `null`, as are unknown IDs. Account settings such as `roles` and reminder preferences are `null` on other users, and their Instagram handle appears only when they allow tagging. `memberships` takes `role` (`participant` or `program_coordinator`); `bookings` take `status`, `endsAfter`, `endsBefore`, and `descending`, and are ordered by end time. `events` takes `level` (`info` or `error`); events are kept for 90 days.
 
 Lists are pages of up to 50 `nodes` with `nextCursor` and `previousCursor`; pass one as `cursor` with the same other arguments to get that page. A cursor from a different query starts over at the first page.

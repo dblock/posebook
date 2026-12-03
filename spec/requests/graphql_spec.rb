@@ -122,4 +122,23 @@ RSpec.describe 'GraphQL API', :aggregate_failures, :database, type: :request do
     expect(data['all']['nodes'].pluck('id', 'status')).to eq([[upcoming.id.to_s, 'confirmed'],
                                                               [past.id.to_s, 'rescheduled']])
   end
+
+  it 'lists system events, latest first, only to system admins' do
+    failure = track_record(SystemEvent.error('google_contact_failed', user: participant, error: 'Server unavailable'))
+    cleanup = track_record(SystemEvent.info('google_contact_cleanup_finished', program:))
+    text = 'query($level: String) { events(level: $level) { nodes { id level kind description message user { name } ' \
+           'program { name } } } }'
+    expect(query(text)['events']['nodes']).to eq([])
+    coordinator.update!(roles: ['system_admin'])
+    nodes = query(text)['events']['nodes'].index_by { it['id'] }
+    expect(nodes.keys.first(2)).to eq([cleanup.id.to_s, failure.id.to_s])
+    expect(nodes[failure.id.to_s]).to include('level' => 'error', 'kind' => 'google_contact_failed',
+                                              'message' => 'Server unavailable', 'program' => nil)
+    expect(nodes[failure.id.to_s]['user']).to eq('name' => participant.name)
+    expect(nodes[cleanup.id.to_s]).to include('level' => 'info', 'description' => cleanup.description,
+                                              'program' => { 'name' => 'Alpha' }, 'user' => nil)
+    errors = query(text, level: 'error')['events']['nodes'].pluck('id')
+    expect(errors).to include(failure.id.to_s)
+    expect(errors).not_to include(cleanup.id.to_s)
+  end
 end
