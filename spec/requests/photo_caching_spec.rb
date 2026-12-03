@@ -47,12 +47,12 @@ RSpec.describe 'Photo cache validation', :aggregate_failures, :database, type: :
           get path, params: { thumbnail: thumbnail ? '1' : '0' }
           etag = response.headers.fetch('ETag')
           expect(response).to have_http_status(:ok)
-          expect(response.headers['Cache-Control']).to eq('max-age=0, private, must-revalidate')
+          expect(response.headers['Cache-Control']).to eq('max-age=31536000, private, immutable')
           get path, params: { thumbnail: thumbnail ? '1' : '0' }, headers: { 'If-None-Match' => etag }
           expect(response).to have_http_status(:not_modified)
           expect(response.body).to be_empty
           expect(response.headers['ETag']).to eq(etag)
-          expect(response.headers['Cache-Control']).to eq('max-age=0, private, must-revalidate')
+          expect(response.headers['Cache-Control']).to eq('max-age=31536000, private, immutable')
         end
       end
 

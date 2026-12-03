@@ -388,7 +388,7 @@ RSpec.describe 'Participant applications', :aggregate_failures, :database, type:
     [nil, 1].each do |thumbnail|
       get participant_photo_path(applicant, photo.id, thumbnail: thumbnail)
       expect(response).to have_http_status(:ok)
-      expect(response.headers['Cache-Control']).to eq('max-age=0, private, must-revalidate')
+      expect(response.headers['Cache-Control']).to eq('max-age=31536000, private, immutable')
     end
     patch participant_photo_path(applicant, photo.id), params: { profile_photo: { public: '1' } }
     expect(response).to have_http_status(:forbidden)
