@@ -23,24 +23,23 @@ RSpec.describe 'CI coverage collection', :aggregate_failures do
     end
   end
 
-  def write_report(directory, shard, attempt, lines)
-    path = "#{directory}/tmp/test-coverage/posebook-test-#{shard}-#{attempt}"
+  def write_report(directory, worker, lines, command = 'RSpec')
+    path = "#{directory}/tmp/test-coverage/posebook-coverage-1-#{worker}"
     FileUtils.mkdir_p(path)
-    data = { 'RSpec' => { 'coverage' => { "#{directory}/app/example.rb" => { 'lines' => lines } },
+    data = { command => { 'coverage' => { "#{directory}/app/example.rb" => { 'lines' => lines } },
                           'timestamp' => Time.now.to_i } }
     File.write("#{path}/.resultset.json", JSON.generate(data))
   end
 
   def collect(directory)
-    env = { 'SHARD_COUNT' => '2', 'BUNDLE_GEMFILE' => File.expand_path('Gemfile') }
+    env = { 'BUNDLE_GEMFILE' => File.expand_path('Gemfile') }
     Open3.capture3(env, 'bash', '-e', '-o', 'pipefail', '-c', script, chdir: directory)
   end
 
-  it 'combines only the latest attempt per shard, including earlier successful workers' do
+  it 'combines the reports of every worker that ran specs' do
     with_reports do |directory|
-      write_report(directory, 1, 2, [9, 9])
-      write_report(directory, 1, 10, [1, 0])
-      write_report(directory, 2, 1, [0, 1])
+      write_report(directory, 1, [1, 0], 'RSpec 1')
+      write_report(directory, 3, [0, 1], 'RSpec 2')
       _output, error, status = collect(directory)
       expect(status).to be_success, error
       data = JSON.parse(File.read("#{directory}/coverage/.resultset.json"))
@@ -49,9 +48,8 @@ RSpec.describe 'CI coverage collection', :aggregate_failures do
     end
   end
 
-  it 'fails rather than uploading incomplete coverage when a shard report is missing' do
+  it 'fails rather than uploading empty coverage when no worker uploaded a report' do
     with_reports do |directory|
-      write_report(directory, 1, 1, [1, 0])
       _output, _error, status = collect(directory)
       expect(status).not_to be_success
     end

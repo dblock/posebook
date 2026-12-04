@@ -207,4 +207,5 @@
 - [#244](https://github.com/dblock/posebook/pull/244): Load Home and Profile Bookings faster for participants with many upcoming bookings by reading confirmation timing once per page instead of once per booking - [@dblock](https://github.com/dblock).
 - [#246](https://github.com/dblock/posebook/pull/246): Show program booking history 50 bookings at a time with First, Previous, and Next links, so programs with long histories load quickly - [@dblock](https://github.com/dblock).
 - [#247](https://github.com/dblock/posebook/pull/247): Render the public homepage and venue upcoming sessions faster by building each program's links once - [@dblock](https://github.com/dblock).
+- [#242](https://github.com/dblock/posebook/pull/242): Run the specs across eight workers that take batches from a [bored-ci](https://github.com/dblock/bored-ci) queue instead of fixed parallel_tests-ci shards - [@dblock](https://github.com/dblock).
 - Your contribution here.
