@@ -386,10 +386,6 @@ GEM
     ostruct (0.6.3)
     paint (2.3.0)
     parallel (2.3.0)
-    parallel_tests (5.9.0)
-      parallel
-    parallel_tests-ci (0.3.0)
-      parallel_tests (~> 5.9)
     parsanol (1.5.32)
       rb_sys (~> 0.9.39)
     parsanol (1.5.32-aarch64-linux)
@@ -638,7 +634,6 @@ DEPENDENCIES
   mongoid-scroll (~> 2.0, >= 2.0.1)
   mongoid-slug (~> 7.1)
   newrelic_rpm (~> 10.9)
-  parallel_tests-ci (= 0.3.0)
   propshaft (~> 1.3, >= 1.3.2)
   puma (~> 8.0, >= 8.0.3)
   rails (~> 8.1.4, >= 8.1.4.1)
@@ -794,8 +789,6 @@ CHECKSUMS
   ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   paint (2.3.0) sha256=327d623e4038619d5bd99ae5db07973859cd78400c7f0329eea283cef8e83be5
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
-  parallel_tests (5.9.0) sha256=593169873cfeefe54f233103238cb3b078320e6eac0155d0f1107b39233f98f8
-  parallel_tests-ci (0.3.0) sha256=739b8b4c867eb49caaa9f182f221ab05f5558004cf19830b55eacb426027359d
   parsanol (1.5.32) sha256=fd5907601fd2e70d7026c546bf149d22d3ae897e1b7432363b0d8a5022c80756
   parsanol (1.5.32-aarch64-linux) sha256=0e8c73c6130a88a088b0d38a01bb89b8bbd815178e3d78bbbc5981243b1dec70
   parsanol (1.5.32-aarch64-linux-musl) sha256=cf9af9c96c6c17257bc9ce6f2e3e1dc7b6828e7342eaf7372c8123b7035658a9
