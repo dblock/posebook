@@ -15,8 +15,10 @@ module UserExperienceBenchmark
     USERS = 50
     PHOTOS = 8
     INVITATIONS = 10
+    TYPICAL_PROGRAMS = 3
+    TYPICAL_PAST_BOOKINGS = 2
 
-    attr_reader :users, :venues, :programs
+    attr_reader :users, :venues, :programs, :typical_user
 
     def initialize
       @minimum_password_cost = ActiveModel::SecurePassword.min_cost
@@ -26,14 +28,19 @@ module UserExperienceBenchmark
       ActiveModel::SecurePassword.min_cost = true
       @token = SecureRandom.hex(4)
       @users = create_users
+      @typical_user = create_typical_user
       @venues = Array.new(VENUES) { |index| create_venue(name: "Benchmark Studio #{index} #{@token}") }
       @programs = create_programs
+      open_confirmation(typical_programs.first)
       create_memberships
       create_bookings
       create_photos
       create_invitations
       self
     end
+
+    # A participant in a few programs, the last two with an upcoming booking and the first free for booking writes.
+    def typical_programs = programs.last(TYPICAL_PROGRAMS)
 
     def cleanup
       Booking.collection.find(_id: { '$in' => @booking_ids }).delete_many if @booking_ids
@@ -54,6 +61,16 @@ module UserExperienceBenchmark
       end
     end
 
+    def create_typical_user
+      create_user(name: 'Benchmark Typical Model', email: "benchmark-#{@token}-typical@example.test", gender: 'male')
+    end
+
+    # Attendance can be confirmed as soon as a session is booked, whatever the time of day the benchmark runs.
+    def open_confirmation(program)
+      program.update!(notification_settings: { 'confirmation_request' => { 'timing' => 'days_before',
+                                                                           'days_before' => 365 } })
+    end
+
     def create_programs
       venues.flat_map do |venue|
         Array.new(3) do |index|
@@ -65,19 +82,23 @@ module UserExperienceBenchmark
 
     def create_memberships
       records = programs.flat_map do |program|
-        users.map do |user|
-          ProgramMembership.new(program: program, user: user, roles: ['participant'],
-                                booking_invited_at: Time.current).as_document
-        end
+        users.map { |user| membership(program, user) }
       end
+      records += typical_programs.map { |program| membership(program, typical_user) }
       @membership_ids = records.pluck('_id')
       ProgramMembership.collection.insert_many(records)
+    end
+
+    def membership(program, user)
+      ProgramMembership.new(program: program, user: user, roles: ['participant'],
+                            booking_invited_at: Time.current).as_document
     end
 
     def create_bookings
       records = programs.flat_map.with_index do |program, index|
         past_bookings(program) + upcoming_bookings(program, index)
       end
+      records += typical_bookings
       @booking_ids = records.pluck('_id')
       Booking.collection.insert_many(records)
     end
@@ -91,6 +112,14 @@ module UserExperienceBenchmark
     def upcoming_bookings(program, index)
       users.drop(index.even? ? 1 : 0).first(4).map.with_index do |user, offset|
         booking(program, user, Date.current + 1 + offset)
+      end
+    end
+
+    # Dates no other fixture booking uses: history before all other bookings, and upcoming sessions after them.
+    def typical_bookings
+      typical_programs.flat_map.with_index do |program, index|
+        past = Array.new(TYPICAL_PAST_BOOKINGS) { |offset| booking(program, typical_user, Date.current - 300 - offset) }
+        index.zero? ? past : past + [booking(program, typical_user, Date.current + 10 + index)]
       end
     end
 
@@ -159,6 +188,60 @@ module UserExperienceBenchmark
     end
   end
 
+  # One participant books, reschedules, confirms and cancels a session, leaving the program as each cycle found it.
+  class BookingCycle
+    def initialize(fixtures, client)
+      @fixtures = fixtures
+      @client = client
+      @program = fixtures.typical_programs.first
+      @path = "/programs/#{@program.to_param}/bookings"
+      @dates = [20, 21].map { |days| (Date.current + days).iso8601 }
+    end
+
+    # Yields the name, reported path, and request of each write; parameters are read before the request is timed.
+    def each_step(&)
+      revision = @program.reload.schedule_revision.to_s
+      step('Book Session', :post, nil, { date: @dates.first, confirmed: '1', schedule_revision: revision }, &)
+      step('Reschedule Booking', :patch, '', { date: @dates.last, reason: 'Benchmark.' }, &)
+      step('Confirm Attendance', :post, '/confirm', {}, &)
+      step('Cancel Booking', :post, '/cancel', { reason: 'Benchmark.' }, &)
+    end
+
+    private
+
+    def step(name, verb, action, params)
+      booking = upcoming if action
+      path = "#{@path}#{"/#{booking.id}#{action}" if action}"
+      params = params.merge(booking_version: booking.lock_version) if action
+      yield name, "#{verb.upcase} #{@path}#{"/:id#{action}" if action}", -> { @client.public_send(verb, path, params:) }
+      verify(name)
+    end
+
+    def verify(name)
+      alert = @client.request.flash[:alert]
+      raise "Benchmark #{name} failed: #{alert}" if alert
+      raise "Benchmark #{name} left the wrong booking state." unless upcoming.nil? == (name == 'Cancel Booking')
+    end
+
+    def upcoming
+      booking = Booking.upcoming.where(program_id: @program.id, user_id: @fixtures.typical_user.id).first
+      @fixtures.track_booking(booking) if booking && @fixtures.tracked_records.exclude?(booking)
+      booking
+    end
+  end
+
+  API_QUERIES = {
+    'GraphQL Programs' => '{ programs { nodes { id slug name active venue { name } } nextCursor } }',
+    'GraphQL Program Roster' => <<~GRAPHQL,
+      query($id: ID!) { program(id: $id) { name memberships(role: "participant") {
+        nodes { roles notes user { id name email } } nextCursor } } }
+    GRAPHQL
+    'GraphQL Program Bookings' => <<~GRAPHQL
+      query($id: ID!) { program(id: $id) { name bookings(descending: true) {
+        nodes { date status startsAt user { id name } previousBooking { date } } nextCursor } } }
+    GRAPHQL
+  }.freeze
+
   # Warm server-side request times exclude setup, login, browser and network latency.
   class Runner
     def initialize(fixtures, samples:)
@@ -171,17 +254,27 @@ module UserExperienceBenchmark
     end
 
     def run
-      { fixture: { venues: Fixtures::VENUES, programs: @fixtures.programs.size, users: Fixtures::USERS,
-                   memberships: @fixtures.programs.size * Fixtures::USERS,
-                   bookings: @fixtures.programs.size * ((Fixtures::USERS * 4) + 4),
-                   photos_per_location: Fixtures::PHOTOS, coordinator_invitations_per_location: Fixtures::INVITATIONS },
+      { fixture: fixture,
         environment: { ruby: RUBY_VERSION, rails: Rails.version, mongodb: @mongo_version, samples: @samples,
                        latency: 'Warm in-process Rails requests; excludes browser, network and login.' },
-        pages: pages.map { |name, client, path| measure(name, client, path) },
+        pages: pages.map { |name, client, path| measure(name, client, path) } + api_queries + booking_writes,
         query_plans: query_plans }
     end
 
     private
+
+    def fixture
+      { venues: Fixtures::VENUES, programs: @fixtures.programs.size, users: Fixtures::USERS,
+        memberships: @fixtures.programs.size * Fixtures::USERS,
+        bookings: @fixtures.programs.size * ((Fixtures::USERS * 4) + 4),
+        photos_per_location: Fixtures::PHOTOS, coordinator_invitations_per_location: Fixtures::INVITATIONS,
+        typical_participant: typical_participant }
+    end
+
+    def typical_participant
+      programs = Fixtures::TYPICAL_PROGRAMS
+      { programs: programs, upcoming_bookings: programs - 1, past_bookings: programs * Fixtures::TYPICAL_PAST_BOOKINGS }
+    end
 
     def client(user = nil)
       session = ActionDispatch::Integration::Session.new(Rails.application)
@@ -192,8 +285,8 @@ module UserExperienceBenchmark
 
     def pages
       admin = client(@fixtures.users.last)
-      participant_pages + public_pages + admin_pages(admin) + program_management_pages(admin) +
-        venue_management_pages(admin)
+      participant_pages + typical_participant_pages + public_pages + admin_pages(admin) +
+        program_management_pages(admin) + venue_management_pages(admin)
     end
 
     def participant_pages
@@ -208,6 +301,15 @@ module UserExperienceBenchmark
         %w[edit security programs applications photos].map do |section|
           ["Profile #{section.titleize}", participant, "/profile/#{section}"]
         end
+    end
+
+    def typical_participant_pages
+      participant = client(@fixtures.typical_user)
+      program = "/programs/#{@fixtures.typical_programs.last.to_param}"
+      [['Typical Participant Home', participant, '/'], ['Typical Profile Bookings', participant, '/profile/bookings'],
+       ['Typical Booking History', participant, '/profile/history'],
+       ['Typical Program Overview', participant, program],
+       ['Typical Booking Calendar', participant, "#{program}/calendar"]]
     end
 
     def public_pages
@@ -243,29 +345,62 @@ module UserExperienceBenchmark
       end
     end
 
-    def measure(name, client, path)
-      client.get(path)
-      results = Array.new(@samples) { request(client, path) }
+    # The personal-token API as an assistant uses it: list programs, then read one program's roster and bookings.
+    def api_queries
+      api = client
+      token = @fixtures.track_record(ApiToken.create!(user: @fixtures.users.last, name: 'Benchmark'))
+      headers = { 'Authorization' => "Bearer #{token.secret}" }
+      variables = { id: @fixtures.programs.first.id.to_s }.to_json
+      API_QUERIES.map do |name, query|
+        measure(name, api, 'POST /graphql') { api_query(api, name, headers, { query:, variables: }) }
+      end
+    end
+
+    def api_query(api, name, headers, params)
+      api.post('/graphql', params:, headers:)
+      raise "Benchmark #{name} returned errors." if api.response.parsed_body['errors']
+    end
+
+    def booking_writes
+      participant = client(@fixtures.typical_user)
+      cycle = BookingCycle.new(@fixtures, participant)
+      cycle.each_step { |_, _, write| write.call }
+      write_samples(cycle, participant).map { |(name, path), results| summary(name, path, participant, results) }
+    end
+
+    def write_samples(cycle, participant)
+      samples = Hash.new { |steps, key| steps[key] = [] }
+      @samples.times { cycle.each_step { |*step, write| samples[step] << request(participant, 302, &write) } }
+      samples
+    end
+
+    def measure(name, client, path, &action)
+      action ||= -> { client.get(path) }
+      action.call
+      summary(name, path, client, Array.new(@samples) { request(client, &action) })
+    end
+
+    def summary(name, path, client, results)
       { name: name, path: path, median_ms: percentile(results.pluck(:ms), 0.5),
         p95_ms: percentile(results.pluck(:ms), 0.95),
         allocations: percentile(results.pluck(:allocations), 0.5), bytes: client.response.body.bytesize,
         database: results.min_by { |result| result[:ms] }.fetch(:database) }
     end
 
-    def request(client, path)
+    def request(client, status = 200, &)
       commands = Commands.new
       Mongoid.default_client.subscribe(Mongo::Monitoring::COMMAND, commands)
-      timed_request(client, path).merge(database: commands.result)
+      timed_request(client, status, &).merge(database: commands.result)
     ensure
       Mongoid.default_client.unsubscribe(Mongo::Monitoring::COMMAND, commands) if commands
     end
 
-    def timed_request(client, path)
+    def timed_request(client, status)
       allocations = GC.stat(:total_allocated_objects)
       start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      client.get(path)
+      yield
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-      raise "Benchmark request returned #{client.response.status}." unless client.response.status == 200
+      raise "Benchmark request returned #{client.response.status}." unless client.response.status == status
 
       { ms: (elapsed * 1000).round(2), allocations: GC.stat(:total_allocated_objects) - allocations }
     end

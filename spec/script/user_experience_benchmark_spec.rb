@@ -42,8 +42,13 @@ RSpec.describe UserExperienceBenchmark, :aggregate_failures, :database do
       fixtures.create
       [UserExperienceBenchmark::Runner.new(fixtures, samples: 1).run, fixtures]
     end
-    expect(report[:pages].pluck(:name)).to include('Profile Bookings', 'Booking Calendar', 'Venue Thumbnail')
     expect(report[:pages].find { |page| page[:name] == 'Profile Bookings' }[:path]).to eq('/profile/bookings')
+    expect(report[:pages].pluck(:name))
+      .to include('Profile Bookings', 'Booking Calendar', 'Venue Thumbnail', 'Typical Profile Bookings',
+                  'GraphQL Program Bookings', 'Book Session', 'Reschedule Booking', 'Confirm Attendance')
+    expect(report[:pages].find { |page| page[:name] == 'Cancel Booking' }[:path]).to end_with('/bookings/:id/cancel')
+    expect(ApiToken.where(:user_id.in => fixtures.users.map(&:id))).to be_empty
+    expect(BookingClaim.where(:program_id.in => fixtures.programs.map(&:id))).to be_empty
     expect(Booking.where(:program_id.in => fixtures.programs.map(&:id))).to be_empty
     expect(Program.where(:id.in => fixtures.programs.map(&:id))).to be_empty
     expect(Venue.where(:id.in => fixtures.venues.map(&:id))).to be_empty

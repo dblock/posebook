@@ -203,4 +203,5 @@
 - [#238](https://github.com/dblock/posebook/pull/238): Let browsers keep loaded photos for a year instead of asking the server again on every page view - [@dblock](https://github.com/dblock).
 - [#239](https://github.com/dblock/posebook/pull/239): Add a Claude Code and Copilot CLI plugin with skills that tell who is posing on a day and look up people, rosters, and anything else through the GraphQL API - [@dblock](https://github.com/dblock).
 - [#240](https://github.com/dblock/posebook/pull/240): Add system events, such as failed jobs and Google sync errors, to the GraphQL API for system admins - [@dblock](https://github.com/dblock).
+- [#243](https://github.com/dblock/posebook/pull/243): Measure a typical participant, booking, rescheduling, attendance confirmation, cancellation, and GraphQL queries in the performance benchmark - [@dblock](https://github.com/dblock).
 - Your contribution here.
