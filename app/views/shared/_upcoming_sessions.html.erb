@@ -6,13 +6,16 @@
       <table class="upcoming-sessions">
         <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Program</th><% if show_venue %><th scope="col">Venue</th><% end %><th scope="col">Booked</th></tr></thead>
         <tbody>
+          <% links = {} %>
           <% sessions.each do |session| %>
             <% program, booking = session.program, session.booking %>
+            <%# Programs repeat on most rows, so each one's links are built once. %>
+            <% program_link, venue_link = links[program.id] ||= [link_to(program.name, program_path(program)), (link_to(program.venue.name, venue_path(program.venue)) if show_venue)] %>
             <tr>
               <td><%= render "shared/date", value: booking&.scheduled_start || session.starts_at, zone: booking&.time_zone || program.time_zone, format: :compact, show_time: false %></td>
               <td><%= booking ? calendar_booking_time(booking) : scheduled_calendar_time(session.calendar, session.date) %></td>
-              <td><%= link_to program.name, program_path(program) %></td>
-              <% if show_venue %><td><%= link_to program.venue.name, venue_path(program.venue) %></td><% end %>
+              <td><%= program_link %></td>
+              <% if show_venue %><td><%= venue_link %></td><% end %>
               <td><% if booking&.user&.active? %><%= render "programs/booked_participant", booking: booking, program: program, membership: session.membership, manager: false %><% else %>To be announced<% end %></td>
             </tr>
           <% end %>
