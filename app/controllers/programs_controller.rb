@@ -110,6 +110,7 @@ class ProgramsController < ApplicationController
     @booking_access = BookingAccess.new(@program.memberships.participants.where(user_id: current_user.id).first)
     @can_book = @booking_access.allowed?
     @my_booking = ProgramCalendar.current_booking(@program, current_user)
+    BookingTimingSnapshot.preload([@my_booking].compact)
   end
 
   def find_program
