@@ -24,7 +24,7 @@ class ProgramsController < ApplicationController
     end
 
     @next_session_date, @next_session_booking = @calendar.next_session if @section == 'view'
-    @booking_history = @calendar.history_for(current_user) if @section == 'history'
+    @booking_history = @calendar.history_for(current_user, cursor: params[:cursor]) if @section == 'history'
   end
 
   def new

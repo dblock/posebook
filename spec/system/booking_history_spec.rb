@@ -81,6 +81,23 @@ RSpec.describe 'Booking history details', :aggregate_failures, :database, type: 
     end
   end
 
+  it 'pages through program history at every viewport and without JavaScript' do
+    stub_const('CursorPage::PER_PAGE', 1)
+    older = track_booking(Booking.create!(program: program, user: participant, date: Date.new(2026, 11, 30),
+                                          time_zone: 'UTC', ends_at: Time.utc(2026, 11, 30, 21)))
+    sign_in_through_browser(admin)
+    each_viewport do |viewport|
+      visit history_program_path(program)
+      expect(page).to have_css("tr[data-booking='#{booking.id}']").and have_no_link('First')
+      capture_screenshot("program-history-first-page-#{viewport}")
+      without_javascript { click_link 'Next' }
+      expect(page).to have_css("tr[data-booking='#{older.id}']").and have_no_css("tr[data-booking='#{booking.id}']")
+      expect(page).to have_link('First').and have_link('Previous')
+      expect_no_horizontal_overflow
+      capture_screenshot("program-history-next-page-#{viewport}")
+    end
+  end
+
   it 'retains owner explanations without manager details and works without JavaScript' do
     sign_in_through_browser(participant)
     resize_to(:narrow)

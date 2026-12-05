@@ -205,4 +205,5 @@
 - [#240](https://github.com/dblock/posebook/pull/240): Add system events, such as failed jobs and Google sync errors, to the GraphQL API for system admins - [@dblock](https://github.com/dblock).
 - [#243](https://github.com/dblock/posebook/pull/243): Measure a typical participant, booking, rescheduling, attendance confirmation, cancellation, and GraphQL queries in the performance benchmark - [@dblock](https://github.com/dblock).
 - [#244](https://github.com/dblock/posebook/pull/244): Load Home and Profile Bookings faster for participants with many upcoming bookings by reading confirmation timing once per page instead of once per booking - [@dblock](https://github.com/dblock).
+- [#246](https://github.com/dblock/posebook/pull/246): Show program booking history 50 bookings at a time with First, Previous, and Next links, so programs with long histories load quickly - [@dblock](https://github.com/dblock).
 - Your contribution here.

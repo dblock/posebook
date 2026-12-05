@@ -27,9 +27,9 @@ class Booking
   attr_readonly :program_id, :user_id, :date, :time_zone, :ends_at, :starts_at, :scheduled_ends_at, :time_changes,
                 :previous_booking_id,
                 :created_by_id, :gender_override_reason, :lock_version
-  index({ program_id: 1, user_id: 1, date: -1 })
+  index({ program_id: 1, user_id: 1, date: -1, _id: -1 })
   index({ program_id: 1, status: 1, ends_at: 1 })
-  index({ program_id: 1, date: -1, created_at: -1 })
+  index({ program_id: 1, date: -1, _id: -1 })
   index({ program_id: 1, ends_at: 1, _id: 1 })
   index({ user_id: 1, status: 1, ends_at: 1 })
   index({ user_id: 1, date: -1, _id: -1 })
