@@ -1,12 +1,13 @@
 <section>
   <h2><%= @program_coordinator ? "#{@program.program_label.titleize} Booking History" : "Your Booking History" %></h2>
-  <% if @booking_history.any? %>
+  <% bookings = @booking_history.records %>
+  <% if bookings.any? %>
     <p class="scroll-hint">Scroll horizontally to view the full history.</p>
     <div class="table-scroll" role="region" aria-label="Booking history" tabindex="0">
       <table class="booking-history">
         <thead><tr><th aria-label="Booking Details"></th><th>Date / Time</th><% if @program_coordinator %><th><%= @program.participant_label.titleize %></th><% end %><th>Status</th><% if @program_coordinator %><th>Actions</th><% end %></tr></thead>
         <tbody>
-          <% @booking_history.each do |booking| %>
+          <% bookings.each do |booking| %>
             <% details = capture do %>
               <%= render "bookings/explanation", booking: booking %>
               <% if @program_coordinator && booking.gender_override_reason.present? %>
@@ -40,4 +41,5 @@
   <% else %>
     <p>No bookings yet.</p>
   <% end %>
+  <%= render "shared/pagination", pagination: @booking_history, label: "Booking history pages" %>
 </section>

@@ -1,5 +1,9 @@
 # Upgrading
 
+## Program Booking History
+
+A program's **History** page now shows 50 bookings per page, newest session first, with First, Previous, and Next links. Startup creates two booking indexes that end in `_id` for this paging. No migration is required. The indexes they replace, `program_id_1_user_id_1_date_-1` and `program_id_1_date_-1_created_at_-1` on `bookings`, are no longer used and may be dropped.
+
 ## Google Sync
 
 A program's Google settings page moved from `/programs/:slug/google_calendar` to `/programs/:slug/google_sync`, under **Settings > Google Sync**; replace saved links. The OAuth redirect URI `/google_calendar/callback` is unchanged, so no Google Cloud Console change is required.

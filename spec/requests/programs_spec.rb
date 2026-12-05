@@ -128,6 +128,65 @@ RSpec.describe 'Program management', :aggregate_failures, :database, type: :requ
     expect(breadcrumb).to include(program.venue.name, program.name)
   end
 
+  describe 'booking history pages' do
+    let(:program) { create_program }
+    let(:participant) { create_user(name: 'Paged Model') }
+    let(:other) { create_user(name: 'Other Model') }
+    let(:bookings) do
+      [participant, other, participant, participant].each_with_index.map do |user, index|
+        date = Date.current + 7 + index
+        track_booking(Booking.create!(program: program, user: user, date: date, time_zone: 'UTC',
+                                      ends_at: date.in_time_zone('UTC') + 20.hours))
+      end
+    end
+
+    before do
+      stub_const('CursorPage::PER_PAGE', 2)
+      [participant, other].each { |user| grant_participant_access(program, user) }
+      bookings
+    end
+
+    def history_rows
+      response.parsed_body.css('tr[data-booking]').pluck('data-booking')
+    end
+
+    def link(rel)
+      response.parsed_body.at_css(%(.participant-pagination a[rel="#{rel}"]))&.[]('href')
+    end
+
+    it 'pages a manager through every booking, newest session first' do
+      sign_in(create_user(roles: ['system_admin']))
+      get history_program_path(program)
+      expect(history_rows).to eq(bookings.reverse.first(2).map { |booking| booking.id.to_s })
+      expect(link('prev')).to be_nil
+      get link('next')
+      expect(history_rows).to eq(bookings.first(2).reverse.map { |booking| booking.id.to_s })
+      expect(link('next')).to be_nil
+      expect(response.parsed_body.at_css('.participant-pagination a').text).to eq('First')
+      get link('prev')
+      expect(history_rows).to eq(bookings.reverse.first(2).map { |booking| booking.id.to_s })
+    end
+
+    it 'pages participants through only their own bookings' do
+      sign_in(participant)
+      get history_program_path(program)
+      expect(history_rows).to eq([bookings[3], bookings[2]].map { |booking| booking.id.to_s })
+      get link('next')
+      expect(history_rows).to eq([bookings[0].id.to_s])
+      expect(response.body).not_to include('Other Model')
+    end
+
+    it 'restarts at the first page when a cursor comes from another account' do
+      sign_in(create_user(roles: ['system_admin']))
+      get history_program_path(program)
+      manager_path = link('next')
+      sign_in(participant)
+      get manager_path
+      expect(history_rows).to eq([bookings[3], bookings[2]].map { |booking| booking.id.to_s })
+      expect(response.parsed_body.css('.participant-pagination a').map(&:text)).to eq(['Next'])
+    end
+  end
+
   it 'shows participants only their permitted navigation' do
     program = create_program(program_label: 'Session', participant_label: 'Model')
     participant = create_user

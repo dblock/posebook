@@ -91,10 +91,10 @@ class ProgramCalendar
     'Blocked' if @gender_rule.evaluate(date, user)
   end
 
-  def history_for(user)
+  def history_for(user, cursor: nil)
     records = Booking.where(program_id: program.id)
     records = records.where(user_id: user.id) unless program.managed_by?(user)
-    records.order_by(date: :desc, created_at: :desc).includes(:user, :previous_booking)
+    CursorPage.new(records.order_by(date: :desc).includes(:user, :previous_booking), cursor: cursor)
   end
 
   private
