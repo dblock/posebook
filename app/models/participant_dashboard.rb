@@ -10,7 +10,7 @@ class ParticipantDashboard
       bookings = Booking.upcoming.where(user_id: @user.id, :program_id.in => memberships.keys)
                         .includes(program: :venue).to_a.sort_by(&:scheduled_start)
       Venue.preload_primary_photos(bookings.map { |booking| booking.program.venue }.uniq(&:id), series: true)
-      bookings
+      BookingTimingSnapshot.preload(bookings)
     end
   end
 

@@ -143,7 +143,7 @@ The photo dialog loads only the selected full-size image and uses public series 
 
 ## Read Models and Pagination
 
-Dashboards, rosters, cards, and session lists use request-local snapshots to batch bookings, access history, venues, primary/public photo IDs, and schedule exceptions. Public session identity reads project only booked user/program pairs. Empty supplied snapshots prevent fallback queries. Photo preferences invalidate owner-local snapshots; calendar instances cache date calculations for that render only. Mutations always query fresh transactional state.
+Dashboards, rosters, cards, and session lists use request-local snapshots to batch bookings, access history, venues, primary/public photo IDs, and schedule exceptions. Booking dashboards and program pages also share one `BookingTimingSnapshot` across their upcoming bookings, reading notification defaults, schedule exceptions, and preceding-session ends once to decide when attendance confirmation opens; bookings loaded by mutations and jobs carry no snapshot. Public session identity reads project only booked user/program pairs. Empty supplied snapshots prevent fallback queries. Photo preferences invalidate owner-local snapshots; calendar instances cache date calculations for that render only. Mutations always query fresh transactional state.
 
 `CursorPage` uses `mongoid-scroll` for rosters, invitations, applications, participation/booking history, and admin audit history. Rosters contain 25 rows; other pages contain 50. Queries use one sort field and an immutable ID tie-breaker with matching compound indexes. Booking history orders by date then ID; rosters by creation ascending; other histories by creation descending.
 

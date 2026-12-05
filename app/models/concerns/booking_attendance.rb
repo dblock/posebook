@@ -8,6 +8,8 @@ module BookingAttendance
     field :attendance_confirmed_by_id, type: BSON::ObjectId
     field :attendance_changes, type: Array, default: []
     attr_readonly :attendance_confirmed_at, :attendance_confirmed_by_id, :attendance_changes
+    # Set by BookingTimingSnapshot on bookings a read-only page renders; never set on bookings a mutation loads.
+    attr_accessor :timing_snapshot
   end
 
   def attendance_confirmed?
@@ -15,12 +17,11 @@ module BookingAttendance
   end
 
   def confirmation_opens_on
-    BookingNotificationTiming.new(self).confirmation_opens_at.in_time_zone(time_zone).to_date
+    confirmation_opens_at.in_time_zone(time_zone).to_date
   end
 
   def confirmation_open?
-    status == 'confirmed' && scheduled_start > Time.current &&
-      Time.current >= BookingNotificationTiming.new(self).confirmation_opens_at
+    status == 'confirmed' && scheduled_start > Time.current && Time.current >= confirmation_opens_at
   end
 
   def attendance_overdue?
@@ -44,6 +45,12 @@ module BookingAttendance
   end
 
   private
+
+  def confirmation_opens_at
+    return timing_snapshot.confirmation_opens_at(self) if timing_snapshot
+
+    BookingNotificationTiming.new(self).confirmation_opens_at
+  end
 
   def attendance_fields(confirmed, actor)
     { attendance_confirmed_at: confirmed ? Time.current : nil,
