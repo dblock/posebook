@@ -209,4 +209,5 @@
 - [#247](https://github.com/dblock/posebook/pull/247): Render the public homepage and venue upcoming sessions faster by building each program's links once - [@dblock](https://github.com/dblock).
 - [#242](https://github.com/dblock/posebook/pull/242): Run the specs across eight workers that take batches from a [bored-ci](https://github.com/dblock/bored-ci) queue instead of fixed parallel_tests-ci shards - [@dblock](https://github.com/dblock).
 - [#250](https://github.com/dblock/posebook/pull/250): Run the production image with jemalloc to reduce memory fragmentation on small instances - [@dblock](https://github.com/dblock).
+- [#253](https://github.com/dblock/posebook/pull/253): Keep quotes and sentence punctuation out of links in notification emails - [@dblock](https://github.com/dblock).
 - Your contribution here.
