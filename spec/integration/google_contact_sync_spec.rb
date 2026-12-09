@@ -110,10 +110,10 @@ RSpec.describe GoogleContact, :aggregate_failures, :database do
     expect(google.contacts.size).to eq(1)
   end
 
-  it 'drains due contacts from the recurring job' do
+  it 'drains due contacts from the worker loop' do
     connect
     described_class.enqueue(account, participant.id)
-    GoogleContactSyncJob.perform_now
+    GoogleOutboxDrain.run
     expect(contact(participant).resource_name).to be_present
   end
 end
