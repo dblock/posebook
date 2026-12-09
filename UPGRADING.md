@@ -1,5 +1,9 @@
 # Upgrading
 
+## Google Outbox Delivery
+
+The worker now delivers the Google Calendar and Contacts outboxes in its own loop instead of through `GoogleCalendarSyncJob` and `GoogleContactSyncJob`, which no longer exist and no longer run every five seconds. Deploy web and worker at the same version. A sync job that was queued during the deploy fails once with an uninitialized constant error and can be deleted from `queued_jobs`; the outbox entries it would have delivered are delivered by the new worker. No migration is required, and the `calendar` queue still decides which workers deliver.
+
 ## Program Booking History
 
 A program's **History** page now shows 50 bookings per page, newest session first, with First, Previous, and Next links. Startup creates two booking indexes that end in `_id` for this paging. No migration is required. The indexes they replace, `program_id_1_user_id_1_date_-1` and `program_id_1_date_-1_created_at_-1` on `bookings`, are no longer used and may be dropped.

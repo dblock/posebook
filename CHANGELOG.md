@@ -211,4 +211,5 @@
 - [#250](https://github.com/dblock/posebook/pull/250): Run the production image with jemalloc to reduce memory fragmentation on small instances - [@dblock](https://github.com/dblock).
 - [#251](https://github.com/dblock/posebook/pull/251): Stop logging missing-page 404s from scanners as errors, answer missing records with a quiet 404, and serve an apple touch icon - [@dblock](https://github.com/dblock).
 - [#252](https://github.com/dblock/posebook/pull/252): Warm up the web process by rendering the main public pages before it accepts traffic, so the first visit after a deployment is fast - [@dblock](https://github.com/dblock).
+- [#256](https://github.com/dblock/posebook/pull/256): Deliver the Google Calendar and Contacts outbox from the worker loop instead of two recurring jobs that ran every five seconds and wrote about 109,000 job rows each per week - [@dblock](https://github.com/dblock).
 - Your contribution here.

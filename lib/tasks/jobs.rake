@@ -9,9 +9,9 @@ namespace :jobs do
     BackgroundWorker.build.start
   end
 
-  desc 'Schedule recurring jobs and process at most 100 due jobs'
+  desc 'Schedule recurring jobs, deliver due Google outbox entries, and process at most 100 due jobs'
   task run: :environment do
-    RecurringJobSchedule.enqueue_due
+    BackgroundWorker.tick
     success, failure = BackgroundWorker.build.work_off
     puts "Processed #{success} jobs; #{failure} failed."
   end

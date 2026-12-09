@@ -373,11 +373,10 @@ RSpec.describe GoogleCalendarSync, :aggregate_failures, :database do
     expect(api).to have_received(:insert_event).once
   end
 
-  it 'delivers a booking through the shared Active Job worker' do
+  it 'delivers a booking from the worker loop without a job' do
     booking = book
-    job = GoogleCalendarSyncJob.perform_later
-    track_record(QueuedJob.find(job.provider_job_id))
-    expect(BackgroundWorker.build.work_off(1)).to eq([1, 0])
+    allow(RecurringJobSchedule).to receive(:enqueue_due)
+    expect { BackgroundWorker.tick }.not_to(change(QueuedJob, :count))
     expect(api).to have_received(:insert_event).once
     expect(described_class.find(booking.id).due_at).to be_nil
   end
