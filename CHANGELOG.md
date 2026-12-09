@@ -208,4 +208,5 @@
 - [#246](https://github.com/dblock/posebook/pull/246): Show program booking history 50 bookings at a time with First, Previous, and Next links, so programs with long histories load quickly - [@dblock](https://github.com/dblock).
 - [#247](https://github.com/dblock/posebook/pull/247): Render the public homepage and venue upcoming sessions faster by building each program's links once - [@dblock](https://github.com/dblock).
 - [#242](https://github.com/dblock/posebook/pull/242): Run the specs across eight workers that take batches from a [bored-ci](https://github.com/dblock/bored-ci) queue instead of fixed parallel_tests-ci shards - [@dblock](https://github.com/dblock).
+- [#250](https://github.com/dblock/posebook/pull/250): Run the production image with jemalloc to reduce memory fragmentation on small instances - [@dblock](https://github.com/dblock).
 - Your contribution here.

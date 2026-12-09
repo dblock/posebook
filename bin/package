@@ -73,6 +73,13 @@ def check_monitoring(container)
   docker!('exec', container, 'bundle', 'exec', 'rails', 'runner', source)
 end
 
+def check_allocator(container)
+  source = <<~RUBY
+    raise "jemalloc is not loaded" unless File.read("/proc/self/maps").include?("libjemalloc")
+  RUBY
+  docker!('exec', container, 'bundle', 'exec', 'rails', 'runner', source)
+end
+
 def create_current_records(container)
   source = <<~RUBY
     User.create!(name: "Package Participant", email: "package@example.test", phone: "+12025550101",
@@ -220,7 +227,8 @@ begin
   check_photos(container)
   check_venue_photos(container)
   check_monitoring(container)
-  puts 'Production image passed monitoring configuration, photo processing/storage/deletion, ' \
+  check_allocator(container)
+  puts 'Production image passed jemalloc, monitoring configuration, photo processing/storage/deletion, ' \
        'current records, repeated startup, slug generation, rollback, ' \
        'indexes, registration, ' \
        'stylesheet, logo/favicon, and liveness checks.'

@@ -39,7 +39,7 @@ Run the [shared background worker](background-jobs.md) with `bundle exec rake jo
 
 Production is continuously updated: each production update replaces the currently running application. There are no per-release versions, release tags, or registry publications. DigitalOcean App Platform hosts the linked instance; this repository's package workflow builds and smoke-tests a temporary image rather than publishing or deploying it.
 
-Configure the Dockerfile, terminate TLS at the host's proxy, and store `MONGODB_URI`, `SECRET_KEY_BASE`, and any SMTP password as encrypted settings. The MongoDB user needs permission to create and remove indexes. The production image listens on port `3000`; `/up` checks application liveness, not database readiness.
+Configure the Dockerfile, terminate TLS at the host's proxy, and store `MONGODB_URI`, `SECRET_KEY_BASE`, and any SMTP password as encrypted settings. The MongoDB user needs permission to create and remove indexes. The production image uses jemalloc with two arenas to limit memory fragmentation on small instances; Rails enables YJIT in production by default. The production image listens on port `3000`; `/up` checks application liveness, not database readiness.
 
 At startup, the production entry point creates declared indexes and then starts the HTTP server. It no longer converts collections, fields, roles, or Instagram data, and does not backfill slugs. Follow [Upgrading](../UPGRADING.md): the sole instance must finish the conversion from PR #52 before deploying this version. Normal profile edits still accept Instagram handles or profile URLs. Preserve MongoDB replica-set connection options from the provider and do not set `directConnection=true`, which disables transaction support.
 
