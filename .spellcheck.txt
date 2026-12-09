@@ -250,3 +250,6 @@ jemalloc
 libjemalloc
 proc
 YJIT
+JIT
+WARMUP
+StandardError

@@ -210,4 +210,5 @@
 - [#242](https://github.com/dblock/posebook/pull/242): Run the specs across eight workers that take batches from a [bored-ci](https://github.com/dblock/bored-ci) queue instead of fixed parallel_tests-ci shards - [@dblock](https://github.com/dblock).
 - [#250](https://github.com/dblock/posebook/pull/250): Run the production image with jemalloc to reduce memory fragmentation on small instances - [@dblock](https://github.com/dblock).
 - [#251](https://github.com/dblock/posebook/pull/251): Stop logging missing-page 404s from scanners as errors, answer missing records with a quiet 404, and serve an apple touch icon - [@dblock](https://github.com/dblock).
+- [#252](https://github.com/dblock/posebook/pull/252): Warm up the web process by rendering the main public pages before it accepts traffic, so the first visit after a deployment is fast - [@dblock](https://github.com/dblock).
 - Your contribution here.

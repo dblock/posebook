@@ -80,6 +80,13 @@ def check_allocator(container)
   docker!('exec', container, 'bundle', 'exec', 'rails', 'runner', source)
 end
 
+def check_warmup(container)
+  logs = docker!('logs', container)
+  return if logs.match?(/Boot warm-up requested \d+ pages, 0 failed/)
+
+  raise 'The web process did not warm up before serving'
+end
+
 def create_current_records(container)
   source = <<~RUBY
     User.create!(name: "Package Participant", email: "package@example.test", phone: "+12025550101",
@@ -228,7 +235,8 @@ begin
   check_venue_photos(container)
   check_monitoring(container)
   check_allocator(container)
-  puts 'Production image passed jemalloc, monitoring configuration, photo processing/storage/deletion, ' \
+  check_warmup(container)
+  puts 'Production image passed jemalloc, boot warm-up, monitoring configuration, photo processing/storage/deletion, ' \
        'current records, repeated startup, slug generation, rollback, ' \
        'indexes, registration, ' \
        'stylesheet, logo/favicon, and liveness checks.'
