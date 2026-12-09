@@ -19,6 +19,40 @@ RSpec.describe 'User access', :aggregate_failures, :database, type: :system do
     end
   end
 
+  def expect_user_rows(count, text: nil)
+    expect(page).to have_css('.user-accounts tbody tr', count: count, text: text)
+    expect_no_horizontal_overflow
+  end
+
+  context 'with more users than fit on one page' do
+    before do
+      stub_const('CursorPage::PER_PAGE', 2)
+      create_user(name: 'Zed Last Participant')
+    end
+
+    it 'pages through the users table at every viewport' do
+      each_viewport do |viewport|
+        visit admin_users_path
+        expect_user_rows(2)
+        capture_screenshot("admin-users-first-page-#{viewport}")
+        within('.participant-pagination') { click_on 'Next' }
+        expect_user_rows(1, text: 'Zed Last Participant')
+        expect(page).to have_link('First', href: admin_users_path)
+        capture_screenshot("admin-users-last-page-#{viewport}")
+      end
+    end
+
+    it 'pages through the users table without JavaScript' do
+      without_javascript do
+        resize_to(:narrow)
+        visit admin_users_path
+        within('.participant-pagination') { click_on 'Next' }
+        within('.participant-pagination') { click_on 'Previous' }
+        expect_user_rows(2)
+      end
+    end
+  end
+
   it 'deactivates and reactivates a user without reloading the page' do
     visit admin_users_path
     mark_page

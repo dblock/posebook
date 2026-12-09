@@ -35,6 +35,7 @@ class User
                 modifier_field_optional: true, modifier_field_inverse_of: nil, track_blank_changes: true
 
   index({ email: 1 }, unique: true)
+  index({ name: 1, _id: 1 })
   index({ password_reset_digest: 1 })
 
   has_secure_password reset_token: false

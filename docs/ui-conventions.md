@@ -56,7 +56,7 @@ Participant invitation tables use a 14rem identity minimum with wrapping contact
 
 Program and account booking histories reuse the native arrow and fading-border treatment. Keep explanations, time changes, attendance changes, and authorized manager details in a left-aligned row spanning the content columns. Program history keeps eligible manager Edit links in a separate Actions column and omits urgent calendar warnings. Omit empty disclosures, preserve existing manager-only visibility and edit eligibility, and keep the controls usable with keyboard and without JavaScript.
 
-The administrator Users table has a narrower 14rem Name column with a 12rem identity minimum and wrapping names, since email has its own column. Keep desktop account tables within their available width while retaining horizontal scrolling on narrow screens.
+The administrator Users table has a narrower 14rem Name column with a 12rem identity minimum and wrapping names, since email has its own column. Keep desktop account tables within their available width while retaining horizontal scrolling on narrow screens. The table lists 50 accounts at a time with First, Previous, and Next links.
 
 Use the shared GET table filter with in-place updates and a no-JavaScript submit fallback. Roster status options include program-wide counts; invitation status and application history event filters default to All. Preserve filters through pagination and mutation return paths, reset cursors on filter changes, and keep private draft events out of history filters.
 
