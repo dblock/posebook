@@ -28,6 +28,8 @@ Rails.application.configure do
   }
   config.action_mailer.default_url_options = { host: ENV.fetch('APP_HOST', 'localhost'), protocol: 'https' }
   config.i18n.fallbacks = true
+  # Scanner requests for missing paths are expected; do not log them as errors.
+  config.action_dispatch.log_rescued_responses = false
   config.hosts = ENV.fetch('APP_HOST', 'localhost').split(',')
   config.host_authorization = { exclude: ->(request) { request.path == '/up' } }
 end

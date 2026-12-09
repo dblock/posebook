@@ -6,6 +6,11 @@ class ApplicationController < ActionController::Base
   helper_method :current_user, :profile_tab_enabled?
   around_action :with_remembered_login
   around_action :with_history_actor
+  rescue_from Mongoid::Errors::DocumentNotFound, with: :render_not_found
+
+  def render_not_found
+    render file: Rails.public_path.join('404.html'), status: :not_found, layout: false
+  end
 
   private
 
