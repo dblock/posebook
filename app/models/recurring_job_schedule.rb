@@ -24,6 +24,15 @@ class RecurringJobSchedule
     find(name)
   end
 
+  # Moves the next run of a job earlier, never later, so work that becomes due does not wait for the periodic poll.
+  # Pass the writer's session to make the wake commit or roll back with the write. A wake while the job is queued
+  # or running stays on the schedule and starts another run once that job finishes.
+  def self.wake(name, at, session: nil)
+    collection.find(_id: name).update_one(
+      { '$min' => { next_run_at: at }, '$setOnInsert' => { revision: 0 } }, upsert: true, session: session
+    )
+  end
+
   def enqueue(interval)
     self.class.with_session do |session|
       session.with_transaction do

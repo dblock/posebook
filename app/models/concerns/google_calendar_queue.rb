@@ -15,10 +15,12 @@ module GoogleCalendarQueue
     # Queues cancellation of the program's upcoming synchronized events.
     def withdraw(program_id)
       bookings = Booking.upcoming.where(program_id: program_id).pluck(:id)
+      now = Time.current
       collection.update_many(
         { program_id: program_id, booking_id: { '$in' => bookings }, fingerprint: { '$ne' => nil } },
-        { '$set' => { due_at: Time.current, updated_at: Time.current }, '$inc' => { revision: 1 } }
+        { '$set' => { due_at: now, updated_at: now }, '$inc' => { revision: 1 } }
       )
+      wake(now)
     end
   end
 

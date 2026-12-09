@@ -14,18 +14,20 @@ class GoogleCalendarSync
   field :rsvp_booking_id, type: BSON::ObjectId
   index({ program_id: 1 })
 
+  def self.sync_job_name = GoogleCalendarSyncJob.name
+
   def self.enqueue(booking, session: nil)
     return unless GoogleCalendarConnection.syncing_calendar.exists?(program_id: booking.program_id)
 
     root = booking
     root = root.previous_booking while root.previous_booking_id
+    now = Time.current
     collection.find(_id: root.id).update_one(
-      { '$set' => { program_id: booking.program_id, booking_id: booking.id, due_at: Time.current,
-                    updated_at: Time.current },
+      { '$set' => { program_id: booking.program_id, booking_id: booking.id, due_at: now, updated_at: now },
         '$inc' => { revision: 1 },
-        '$setOnInsert' => { synced_revision: 0, attempts: 0,
-                            created_at: Time.current } }, upsert: true, session: session
+        '$setOnInsert' => { synced_revision: 0, attempts: 0, created_at: now } }, upsert: true, session: session
     )
+    wake(now, session: session)
   end
 
   def deliver(token)

@@ -18,6 +18,25 @@ module GoogleOutbox
   end
 
   class_methods do
+    # Starts the sync job for work that is due at `at`, instead of waiting for the job's periodic poll.
+    def wake(at, session: nil)
+      RecurringJobSchedule.wake(sync_job_name, at, session: session)
+    end
+
+    # After a run, wakes the job for the earliest entry still waiting, such as a backlog beyond one run's limit or
+    # a retry that an earlier wake covered, so the next run does not wait for the periodic poll.
+    def wake_pending
+      now = Time.current
+      times = [earliest(due_at: { '$ne' => nil }, '$or' => [{ lease_until: nil }, { lease_until: { '$lte' => now } }]),
+               earliest({ due_at: { '$ne' => nil }, lease_until: { '$gt' => now } }, :lease_until)].compact
+      wake(times.min) if times.any?
+    end
+
+    def earliest(filter, field = :due_at)
+      collection.find(filter).sort(field => 1).limit(1).first&.fetch(field.to_s)
+    end
+    private :earliest
+
     def process_next
       token = SecureRandom.hex(16)
       record = collection.find(
@@ -44,13 +63,17 @@ module GoogleOutbox
     collection.find(_id: id, revision: revision, lease_token: nil).update_one('$set' => { due_at: nil })
   end
 
+  def backoff(count) = [30 * (2**[count, 10].min), 3600].min.seconds
+
   # Records the failure, a redacted `ErrorReport` summary or a reason, reports it, and schedules the next attempt.
   def retry_later(token, failure)
     ErrorReport.notify(failure)
     count = attempts + 1
+    retry_at = Time.current + backoff(count)
     collection.find(_id: id, lease_token: token).update_one(
       '$set' => { attempts: count, last_error: ErrorReport.summary(failure), lease_until: nil, lease_token: nil,
-                  due_at: Time.current + [30 * (2**[count, 10].min), 3600].min.seconds }
+                  due_at: retry_at }
     )
+    self.class.wake(retry_at)
   end
 end

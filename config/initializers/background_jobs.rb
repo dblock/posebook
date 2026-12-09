@@ -12,8 +12,8 @@ Rails.application.config.action_mailer.logger = ActiveSupport::Logger.new(File::
 Rails.application.config.x.recurring_jobs = {
   BookingNotificationMaintenanceJob: 1.minute,
   ApplicationDraftMaintenanceJob: 1.hour,
-  GoogleCalendarSyncJob: 5.seconds,
-  GoogleContactSyncJob: 5.seconds,
+  GoogleCalendarSyncJob: 5.minutes,
+  GoogleContactSyncJob: 5.minutes,
   GoogleCalendarReconcileJob: 5.minutes,
   GoogleContactReconcileJob: 24.hours,
   GoogleCalendarRsvpPollJob: 12.hours

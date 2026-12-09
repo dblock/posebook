@@ -5,5 +5,6 @@ class GoogleCalendarSyncJob < ApplicationJob
 
   def perform
     100.times { break unless GoogleCalendarSync.process_next }
+    GoogleCalendarSync.wake_pending
   end
 end

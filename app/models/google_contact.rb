@@ -19,6 +19,8 @@ class GoogleContact
   index({ user_id: 1 })
   index({ label_ids: 1 })
 
+  def self.sync_job_name = GoogleContactSyncJob.name
+
   def self.enqueue(google_account_id, user_id, session: nil, verify: false)
     now = Time.current
     changes = { due_at: now, updated_at: now }
@@ -28,6 +30,7 @@ class GoogleContact
         '$setOnInsert' => { _id: BSON::ObjectId.new, synced_revision: 0, attempts: 0, label_ids: [],
                             created_at: now } }, upsert: true, session: session
     )
+    wake(now, session: session)
   end
 
   # Queues everyone the program's contact settings affect: its current roster and anyone carrying its labels.

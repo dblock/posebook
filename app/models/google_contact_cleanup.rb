@@ -27,6 +27,7 @@ class GoogleContactCleanup
 
     hold(account, connection.program_id, token)
     labeled(account, connection.program_id).each { |user_id| GoogleContact.enqueue(account, user_id) }
+    GoogleContact.wake(Time.current)
   end
 
   def self.hold(account, program_id, token)

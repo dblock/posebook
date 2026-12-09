@@ -6,5 +6,6 @@ class GoogleContactSyncJob < ApplicationJob
   def perform
     100.times { break unless GoogleContact.process_next }
     GoogleContactCleanup.process_all
+    GoogleContact.wake_pending
   end
 end
