@@ -246,3 +246,7 @@ backtrace
 rubylibdir
 claude
 timeZone
+jemalloc
+libjemalloc
+proc
+YJIT

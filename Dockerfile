@@ -41,8 +41,12 @@ COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --from=build /app /app
 
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y libvips42t64 && \
+    apt-get install --no-install-recommends -y libjemalloc2 libvips42t64 && \
+    ln -s "/usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2" /usr/local/lib/libjemalloc.so.2 && \
     rm -rf /var/lib/apt/lists/*
+
+ENV LD_PRELOAD=/usr/local/lib/libjemalloc.so.2 \
+    MALLOC_CONF=narenas:2
 
 RUN groupadd --system --gid 1000 rails && \
     useradd --uid 1000 --gid 1000 --create-home rails && \
