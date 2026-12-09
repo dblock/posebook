@@ -180,6 +180,30 @@ RSpec.describe 'Administrator user editing', :aggregate_failures, :database, typ
       .to contain_exactly('Reactivate', 'Deactivate')
   end
 
+  def first_page_names = response.parsed_body.css('tbody tr td:first-child strong').map(&:text)
+
+  it 'pages through users by name, keeping every row and control and returning to the first page' do
+    stub_const('CursorPage::PER_PAGE', 2)
+    admin = create_user(name: 'Aaron Admin', roles: ['system_admin'])
+    %w[Beth Cora Dana].each { |name| create_user(name: "#{name} Participant") }
+    sign_in(admin)
+    get admin_users_path
+    expect(first_page_names).to eq(['Aaron Admin (You)', 'Beth Participant'])
+    next_path = response.parsed_body.at_css('nav[aria-label="User pages"] a[rel="next"]')['href']
+    expect(response.parsed_body.css('nav[aria-label="User pages"] a').map(&:text)).to eq(['Next'])
+    get next_path
+    expect(first_page_names).to eq(['Cora Participant', 'Dana Participant'])
+    expect(response.parsed_body.css('nav[aria-label="User pages"] a').map(&:text)).to eq(%w[First Previous])
+    get response.parsed_body.at_css('a[rel="prev"]')['href']
+    expect(first_page_names).to eq(['Aaron Admin (You)', 'Beth Participant'])
+  end
+
+  it 'shows no pagination when every user fits on one page' do
+    sign_in(create_user(roles: ['system_admin']))
+    get admin_users_path
+    expect(response.parsed_body.at_css('nav[aria-label="User pages"]')).to be_nil
+  end
+
   def expect_admin_row_links(row, admin)
     expect(row.css("a[href='#{admin_user_path(admin)}']").map(&:text)).to include("#{admin.name} (You)", admin.email)
   end

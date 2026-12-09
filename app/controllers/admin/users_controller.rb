@@ -11,7 +11,8 @@ module Admin
     before_action :redirect_own_account, except: %i[index update password_reset]
 
     def index
-      @users = User.order_by(name: :asc)
+      @pagination = CursorPage.new(User.order_by(name: :asc), cursor: params[:cursor])
+      @users = @pagination.records
     end
 
     def show = render('profiles/show')
