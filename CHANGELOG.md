@@ -213,4 +213,5 @@
 - [#252](https://github.com/dblock/posebook/pull/252): Warm up the web process by rendering the main public pages before it accepts traffic, so the first visit after a deployment is fast - [@dblock](https://github.com/dblock).
 - [#255](https://github.com/dblock/posebook/pull/255): Show 50 users at a time on the administrator Users page with First, Previous, and Next links, so it stays fast with many accounts - [@dblock](https://github.com/dblock).
 - [#256](https://github.com/dblock/posebook/pull/256): Deliver the Google Calendar and Contacts outbox from the worker loop instead of two recurring jobs that ran every five seconds and wrote about 109,000 job rows each per week - [@dblock](https://github.com/dblock).
+- [#257](https://github.com/dblock/posebook/pull/257): Render the days of a program calendar in one pass instead of two partials per day, so program pages build faster - [@dblock](https://github.com/dblock).
 - Your contribution here.

@@ -24,9 +24,7 @@
       <tbody>
         <% calendar.weeks.each do |week| %>
           <tr>
-            <% week.each do |date| %>
-              <%= render "programs/calendar_day", calendar: calendar, date: date, public_view: public_view %>
-            <% end %>
+            <%= render partial: "programs/calendar_day", collection: week, as: :date, locals: { calendar: calendar, public_view: public_view } %>
           </tr>
         <% end %>
       </tbody>

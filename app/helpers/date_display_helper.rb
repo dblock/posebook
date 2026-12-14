@@ -1,6 +1,16 @@
 # frozen_string_literal: true
 
 module DateDisplayHelper
+  # Builds the same markup as the shared date partial, for pages that show many dates.
+  def date_display(value, zone: Time.zone, format: :default, show_time: true)
+    date = date_display_value(value, zone: zone)
+    title = date_display_title(date, format: format)
+    label = tag.span(date_display_label(date, zone: zone, format: format), class: 'date-display-label')
+    label += date_display_clock(date) if show_time && date_display_time?(date) && %i[day month].exclude?(format)
+    tag.time(label, datetime: date_display_datetime(date, format: format), title: title, aria: { label: title },
+                    class: ['date-display', ('date-display-compact' if format == :compact)])
+  end
+
   def date_display_value(value, zone:)
     date_display_time?(value) ? value.in_time_zone(zone) : value
   end
@@ -35,6 +45,11 @@ module DateDisplayHelper
   end
 
   private
+
+  def date_display_clock(date)
+    separator = tag.span(' at ', class: 'date-display-separator')
+    tag.span(separator + date.strftime('%-I:%M %p'), class: 'date-display-clock')
+  end
 
   def localized_calendar_date(date, format)
     dates = @localized_calendar_dates ||= {}
