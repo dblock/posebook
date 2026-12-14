@@ -115,6 +115,15 @@ RSpec.describe DateDisplayHelper, :aggregate_failures, type: :helper do
     expect(date['tabindex']).to be_nil
   end
 
+  it 'builds the same markup directly as through the shared partial' do
+    [[Time.utc(2026, 12, 16, 15), {}], [Time.utc(2026, 12, 16, 15), { format: :compact }],
+     [Time.utc(2026, 11, 16, 23, 30), { show_time: false }], [Date.new(2026, 11, 16), { format: :day }],
+     [Date.new(2026, 11, 1), { format: :month }]].each do |value, options|
+      partial = helper.render('shared/date', value: value, zone: 'America/New_York', **options)
+      expect(helper.date_display(value, zone: 'America/New_York', **options)).to eq(partial.strip)
+    end
+  end
+
   it 'renders month precision without manufacturing a first-of-month date' do
     current = rendered(Date.new(2026, 11, 1), format: :month)
     future = rendered(Date.new(2027, 1, 1), format: :month)
