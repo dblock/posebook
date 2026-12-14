@@ -16,6 +16,8 @@ AllCops:
     - 'log/**/*'
     - 'pkg/**/*'
     - 'public/assets/**/*'
+    # Crawler names and one directive per line, not prose.
+    - 'public/robots.txt'
     - 'tmp/**/*'
     - 'vendor/**/*'
 

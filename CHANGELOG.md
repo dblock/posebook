@@ -215,4 +215,5 @@
 - [#256](https://github.com/dblock/posebook/pull/256): Deliver the Google Calendar and Contacts outbox from the worker loop instead of two recurring jobs that ran every five seconds and wrote about 109,000 job rows each per week - [@dblock](https://github.com/dblock).
 - [#257](https://github.com/dblock/posebook/pull/257): Render the days of a program calendar in one pass instead of two partials per day, so program pages build faster - [@dblock](https://github.com/dblock).
 - [#258](https://github.com/dblock/posebook/pull/258): Check upcoming bookings for due reminders every five minutes instead of every minute, and queue recorded booking emails every minute from a separate job - [@dblock](https://github.com/dblock).
+- [#259](https://github.com/dblock/posebook/pull/259): Tell crawlers to skip account, sign-in, invitation, and application pages, and turn away the bulk AI and marketing crawlers seen in production - [@dblock](https://github.com/dblock).
 - Your contribution here.

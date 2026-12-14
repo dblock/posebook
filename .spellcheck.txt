@@ -253,3 +253,10 @@ YJIT
 JIT
 WARMUP
 StandardError
+Googlebot
+bingbot
+facebookexternalhit
+Bytespider
+webindexer
+CrolBot
+SemrushBot

@@ -1,1 +1,33 @@
-# See https://www.robotstxt.org/robotstxt.html for documentation on how to use the robots.txt file
+# Search engines and link previews may read public pages.
+# Account, sign-in, invitation, and application pages have nothing to index.
+User-agent: *
+Disallow: /admin
+Disallow: /application_verification
+Disallow: /coordinator_invitation
+Disallow: /graphql
+Disallow: /invitation
+Disallow: /password
+Disallow: /profile
+Disallow: /programs/*/application_registration
+Disallow: /programs/*/apply
+Disallow: /programs/*/participation_application
+Disallow: /registration
+Disallow: /session
+
+# Bulk crawlers for AI indexes and marketing tools seen in production. They add load and no visitors.
+User-agent: Amazonbot
+User-agent: Barkrowler
+User-agent: Bytespider
+User-agent: CCBot
+User-agent: CrolBot
+User-agent: DotBot
+User-agent: Epochal-Search
+User-agent: ibou-search
+User-agent: KeenableBot
+User-agent: meta-externalagent
+User-agent: meta-webindexer
+User-agent: MJ12bot
+User-agent: Reflectionbot
+User-agent: RiverBot
+User-agent: SemrushBot
+Disallow: /
