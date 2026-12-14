@@ -10,7 +10,8 @@ Rails.application.config.to_prepare { Delayed::Worker.backend = QueuedJob }
 Rails.application.config.active_job.logger = ActiveSupport::Logger.new(File::NULL)
 Rails.application.config.action_mailer.logger = ActiveSupport::Logger.new(File::NULL)
 Rails.application.config.x.recurring_jobs = {
-  BookingNotificationMaintenanceJob: 1.minute,
+  BookingNotificationMaintenanceJob: 5.minutes,
+  BookingNotificationQueueJob: 1.minute,
   ApplicationDraftMaintenanceJob: 1.hour,
   GoogleCalendarReconcileJob: 5.minutes,
   GoogleContactReconcileJob: 24.hours,

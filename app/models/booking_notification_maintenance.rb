@@ -4,8 +4,18 @@ class BookingNotificationMaintenance
   include ProgramScheduleLock
 
   def self.run
+    schedule_due
+    queue_pending
+  end
+
+  # Records the scheduled notices that are due. This reads every upcoming booking.
+  def self.schedule_due
     bookings = Booking.upcoming.where(:starts_at.gt => Time.current)
     bookings.each { |booking| new(booking).schedule }
+  end
+
+  # Hands recorded notices to the mail queue. An idle run is one indexed read.
+  def self.queue_pending
     pending = BookingNotification.where(state: 'pending')
     pending.each(&:queue)
   end
