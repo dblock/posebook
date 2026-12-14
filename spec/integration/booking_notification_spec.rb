@@ -296,6 +296,31 @@ RSpec.describe BookingNotification, :aggregate_failures, :database do
     expect(described_class.find(delivery.resource_id).state).to eq('sent')
   end
 
+  it 'queues immediate notices every minute without recording scheduled reminders' do
+    clear_creation
+    travel_to Time.utc(2026, 11, 17, 2)
+    BookingMutation.new(program: program, user: participant).cancel(booking: booking, reason: 'Private reason')
+    BookingNotificationQueueJob.perform_now
+    expect(notices('booking_canceled').pluck(:state)).to eq(['queued'])
+    expect(notices('confirmation_request')).to be_empty
+  end
+
+  it 'records scheduled reminders from the maintenance job and queues them in the same run' do
+    clear_creation
+    travel_to Time.utc(2026, 11, 17, 2)
+    BookingNotificationQueueJob.perform_now
+    expect(notices('confirmation_request')).to be_empty
+    BookingNotificationMaintenanceJob.perform_now
+    expect(notices('confirmation_request').pluck(:state)).to eq(['queued'])
+  end
+
+  it 'sweeps upcoming bookings every five minutes and queues recorded notices every minute' do
+    jobs = Rails.application.config.x.recurring_jobs
+    expect(jobs[:BookingNotificationMaintenanceJob]).to eq(5.minutes)
+    expect(jobs[:BookingNotificationQueueJob]).to eq(1.minute)
+    expect(BookingNotificationQueueJob.queue_name).to eq('maintenance')
+  end
+
   it 'never queues a reminder once a session has started' do
     clear_creation
     travel_to booking.scheduled_start
