@@ -44,7 +44,7 @@ Rails.application.routes.draw do
     get :photos, on: :member
     get :security, on: :member
     resources :photos, only: %i[show create update destroy], controller: 'program_photos'
-    resource(:schedule, controller: 'program_schedules', only: %i[show update]) { get :exceptions }
+    resource(:schedule, controller: 'program_schedules', only: %i[show update destroy]) { get :exceptions }
     resources(:organizer_bookings, only: %i[new create edit update]) { post :cancel, on: :member }
     resources :participants, controller: 'program_participants', only: %i[index edit update] do
       post :invite_all, on: :collection
