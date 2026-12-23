@@ -29,6 +29,13 @@ class ProgramSchedulesController < ApplicationController
     end
   end
 
+  def destroy
+    exception = ProgramScheduleMutation.new(program: @program, user: current_user).destroy(params[:date])
+    alert = exception ? exception.errors.full_messages.to_sentence.presence : 'No upcoming exception on that date.'
+    notice = @program.message('programs.schedule_saved') unless alert
+    redirect_to exceptions_program_schedule_path(@program), alert: alert, notice: notice
+  end
+
   private
 
   def find_program
@@ -44,6 +51,8 @@ class ProgramSchedulesController < ApplicationController
   end
 
   def show_conflict(error)
+    return redirect_to exceptions_program_schedule_path(@program), alert: error.message if action_name == 'destroy'
+
     @exception = @program.schedule_exceptions.new(schedule_params)
     @exception.errors.add(:base, error.message)
     load_schedule

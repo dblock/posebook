@@ -63,6 +63,47 @@ RSpec.describe 'Booking schedules', :aggregate_failures, :database, type: :reque
     expect(response.parsed_body.text).to include('schedule restored', 'Later start.')
   end
 
+  it 'deletes an exception from the list and keeps the deletion in audit history' do
+    admin = create_user(roles: ['system_admin'])
+    sign_in(admin)
+    save_day(date: '2026-11-17')
+    exception = program.schedule_exceptions.first
+    get exceptions_program_schedule_path(program)
+    expect(response.parsed_body.at_css('[aria-label="Delete exception on 2026-11-17"]')).to be_present
+    delete program_schedule_path(program, date: '2026-11-17')
+    expect(response).to redirect_to(exceptions_program_schedule_path(program))
+    expect(ProgramScheduleException.where(program_id: program.id)).to be_empty
+    expect(exception.history_tracks.last).to have_attributes(action: 'destroy', modifier_id: admin.id)
+    delete program_schedule_path(program, date: '2026-11-17')
+    expect(response).to redirect_to(exceptions_program_schedule_path(program))
+    expect(flash[:alert]).to eq('No upcoming exception on that date.')
+  end
+
+  it 'does not let participants delete exceptions' do
+    sign_in(create_user(roles: ['system_admin']))
+    save_day
+    participant = create_user
+    grant_participant_access(program, participant)
+    sign_in(participant)
+    delete program_schedule_path(program, date: '2026-11-16')
+    expect(response).to have_http_status(:not_found)
+    expect(program.schedule_exceptions.count).to eq(1)
+  end
+
+  it 'shows a claim conflict when deleting and keeps the exception' do
+    participant = create_user
+    grant_participant_access(program, participant)
+    sign_in(create_user(roles: ['system_admin']))
+    save_day(date: '2026-11-17')
+    booking = track_booking(BookingMutation.new(program: program, user: participant).book(date: '2026-11-17'))
+    BookingClaim.where(booking_id: booking.id).delete_all
+    delete program_schedule_path(program, date: '2026-11-17')
+    expect(response).to redirect_to(exceptions_program_schedule_path(program))
+    expect(flash[:alert]).to eq(program.message('bookings.conflict'))
+    expect(program.schedule_exceptions.count).to eq(1)
+    expect(booking.reload.status).to eq('confirmed')
+  end
+
   it 'shows form errors without persisting malformed dates or missing reasons' do
     sign_in(create_user(roles: ['system_admin']))
     save_day(reason: ' ')

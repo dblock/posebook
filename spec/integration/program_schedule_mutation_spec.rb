@@ -30,6 +30,19 @@ RSpec.describe ProgramScheduleMutation, :aggregate_failures, :database do
     expect(ProgramCalendar.new(program).blocked_reason(Date.new(2027, 7, 1))).to be_nil
   end
 
+  it 'restores regular times and cancels bookings on extra dates when exceptions are deleted' do
+    booking = reserve('2026-11-30')
+    change_schedule(date: '2026-11-30')
+    described_class.new(program: program, user: admin).destroy('2026-11-30')
+    expect(booking.reload).to have_attributes(status: 'confirmed', starts_at: Time.utc(2026, 11, 30, 23, 30))
+    change_schedule(date: '2026-11-24')
+    extra = track_booking(BookingMutation.new(program: program, user: participant)
+                                         .change(booking: booking.reload, date: '2026-11-24', reason: 'Moving.'))
+    described_class.new(program: program, user: admin).destroy('2026-11-24')
+    expect(extra.reload).to have_attributes(status: 'canceled', reason: 'Schedule exception deleted.')
+    expect(program.schedule_exceptions).to be_empty
+  end
+
   it 'opens an extra weekday at its specified local time without changing other dates' do
     change_schedule(date: '2026-11-17', start_time: '14:00')
     calendar = ProgramCalendar.new(program)
