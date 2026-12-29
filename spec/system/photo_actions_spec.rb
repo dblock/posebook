@@ -174,7 +174,7 @@ RSpec.describe 'Photo actions', :aggregate_failures, :database, type: :system do
     capture_screenshot('application-auto-upload')
   end
 
-  it 'uploads several chosen application photos one request at a time' do
+  it 'saves the application and then uploads chosen photos one request at a time' do
     program = create_program(applications_enabled: true)
     participant.update!(email_verified_at: Time.current)
     sign_in_through_browser(participant)
@@ -184,7 +184,7 @@ RSpec.describe 'Photo actions', :aggregate_failures, :database, type: :system do
     fill_in 'Name', with: 'Staged applicant name'
     attach_file 'Add Photos (Optional)', [image_file, image_file, image_file]
     expect(page).to have_css('.profile-photo', count: 3)
-    expect(posts.size).to eq(3)
+    expect(posts.size).to eq(4)
     expect(page).to have_field('Name', with: 'Staged applicant name')
     expect(participant.reload.profile_photos.size).to eq(3)
     expect_unchanged_page
@@ -210,18 +210,22 @@ RSpec.describe 'Photo actions', :aggregate_failures, :database, type: :system do
     capture_screenshot('application-upload-failed')
   end
 
-  it 'stops uploading chosen application photos at one the server rejects and keeps its error' do
+  it 'saves what was typed when a chosen photo is rejected, and stops there with its error' do
     program = create_program(applications_enabled: true)
     participant.update!(email_verified_at: Time.current)
     sign_in_through_browser(participant)
     visit new_program_participation_application_path(program)
     mark_page
     posts = intercept_posts(status: :pass)
-    attach_file 'Add Photos (Optional)', [image_file, text_file, image_file]
+    fill_in 'Name', with: 'Staged applicant name'
+    attach_file 'Add Photos (Optional)', [text_file, image_file]
     expect(page).to have_css('.flash-alert, [role="alert"]')
-    expect(page).to have_css('.profile-photo', count: 1)
+    expect(page).to have_no_css('.profile-photo')
     expect(posts.size).to eq(2)
-    expect(participant.reload.profile_photos.size).to eq(1)
+    draft = ParticipantApplication.find_by(user_id: participant.id)
+    expect(draft.draft_profile['name']).to eq('Staged applicant name')
+    expect(page).to have_field('Name', with: 'Staged applicant name')
+    expect(participant.reload.profile_photos).to be_empty
     expect_unchanged_page
   end
 
