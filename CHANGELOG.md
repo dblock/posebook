@@ -219,4 +219,5 @@
 - [#261](https://github.com/dblock/posebook/pull/261): Delete upcoming schedule exceptions from the Exceptions tab to restore the regular schedule for that date - [@dblock](https://github.com/dblock).
 - [#263](https://github.com/dblock/posebook/pull/263): Keep what was typed and show an error when saving a form or uploading a photo fails, and upload chosen application photos one at a time - [@dblock](https://github.com/dblock).
 - [#265](https://github.com/dblock/posebook/pull/265): Show on a saved application draft that it is not submitted, and say that submitting needs the sharing agreement - [@dblock](https://github.com/dblock).
+- [#266](https://github.com/dblock/posebook/pull/266): Make notices larger with a stronger outline, keep them for six seconds, and give them a larger Dismiss button - [@dblock](https://github.com/dblock).
 - Your contribution here.

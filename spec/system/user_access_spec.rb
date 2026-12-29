@@ -70,7 +70,9 @@ RSpec.describe 'User access', :aggregate_failures, :database, type: :system do
     expect(member.reload).to be_active
     expect_unchanged_page
 
-    find('button[aria-label="Dismiss"]').click
+    dismiss = find('button[aria-label="Dismiss"]')
+    expect(width_of(dismiss)).to be >= 44
+    dismiss.click
     expect(page).to have_no_css('.flash')
   end
 

@@ -11,7 +11,7 @@
     dismiss.textContent = "×";
     dismiss.addEventListener("click", () => flash.remove());
     flash.append(dismiss);
-    if (!flash.classList.contains("flash-alert")) setTimeout(() => flash.remove(), 3000);
+    if (!flash.classList.contains("flash-alert")) setTimeout(() => flash.remove(), 6000);
   }
 
   container.querySelectorAll(".flash").forEach(enhance);
