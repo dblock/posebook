@@ -20,8 +20,20 @@
       button.setAttribute("aria-busy", "true");
     });
 
+    let response;
     try {
-      const response = await fetch(form.action, { method: "POST", body, headers: { Accept: "text/html" } });
+      response = await fetch(form.action, { method: "POST", body, headers: { Accept: "text/html" } });
+    } catch {
+      buttons.forEach(button => {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+      });
+      form.querySelectorAll("input[type='file']").forEach(input => { input.value = ""; });
+      showAlert("The photo could not be saved. Check your connection and try again.");
+      return null;
+    }
+
+    try {
       const destination = new URL(response.url);
       if (!response.ok || destination.pathname !== location.pathname) {
         location.assign(response.url);
@@ -53,12 +65,48 @@
     submit(form);
   });
 
-  document.addEventListener("change", event => {
-    const input = event.target.closest?.("input[data-photo-upload]");
+  // Resolves to whether the page saved, as opposed to showing an error or failing.
+  function saved() {
+    return new Promise(resolve => {
+      const finish = event => {
+        document.removeEventListener("posebook:replaced", finish);
+        document.removeEventListener("posebook:failed", finish);
+        resolve(event.type === "posebook:replaced" && event.detail?.saved === true);
+      };
+      document.addEventListener("posebook:replaced", finish);
+      document.addEventListener("posebook:failed", finish);
+    });
+  }
+
+  // Clear the choice after a failure, so that choosing the same photos again uploads them.
+  document.addEventListener("posebook:failed", () => {
+    document.querySelectorAll("input[data-photo-upload]").forEach(input => { input.value = ""; });
+  });
+
+  document.addEventListener("change", async event => {
+    let input = event.target.closest?.("input[data-photo-upload]");
     if (!input?.files.length) return;
 
-    const button = input.form.querySelector("[data-photo-upload-submit]");
-    if (button && !button.disabled) input.form.requestSubmit(button);
+    const files = Array.from(input.files);
+    const inPlace = input.form.closest("main[data-edit-in-place]") && !input.form.matches("[data-navigate]");
+    if (files.length === 1 || !inPlace) {
+      const button = input.form.querySelector("[data-photo-upload-submit]");
+      if (button && !button.disabled) input.form.requestSubmit(button);
+      return;
+    }
+
+    // One photo per request, so that many large photos cannot fail together as one oversized upload.
+    for (const file of files) {
+      const button = input?.form.querySelector("[data-photo-upload-submit]");
+      if (!button || button.disabled) return;
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      const done = saved();
+      input.form.requestSubmit(button);
+      if (!(await done)) return;
+      input = document.querySelector("input[data-photo-upload]");
+    }
   });
 
   function uploadForm(target) {

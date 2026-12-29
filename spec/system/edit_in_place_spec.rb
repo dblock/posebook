@@ -116,4 +116,19 @@ RSpec.describe 'Edit in place', :aggregate_failures, :database, type: :system do
     expect(page).to have_current_path(new_session_path)
     expect(page).to have_css('.flash', text: 'Your account has been deactivated.')
   end
+
+  it 'keeps typed changes and shows an error when a proxy rejects the save' do
+    sign_in_through_browser(user)
+    visit edit_profile_path
+    mark_page
+    intercept_posts(status: 413)
+
+    fill_in 'Name', with: 'Riley Unsaved'
+    click_on 'Save Profile'
+    expect(page).to have_css('.flash-alert', text: 'Your changes could not be saved. The upload is too large.')
+    expect(page).to have_field('Name', with: 'Riley Unsaved')
+    expect(page).to have_button('Save Profile', disabled: false)
+    expect(user.reload.name).to eq('Riley Model')
+    expect_unchanged_page
+  end
 end
