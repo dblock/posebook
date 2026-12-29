@@ -88,19 +88,19 @@
     if (!input?.files.length) return;
 
     const files = Array.from(input.files);
-    const inPlace = input.form.closest("main[data-edit-in-place]") && !input.form.matches("[data-navigate]");
-    if (files.length === 1 || !inPlace) {
+    if (!input.form.closest("main[data-edit-in-place]") || input.form.matches("[data-navigate]")) {
       const button = input.form.querySelector("[data-photo-upload-submit]");
       if (button && !button.disabled) input.form.requestSubmit(button);
       return;
     }
 
-    // One photo per request, so that many large photos cannot fail together as one oversized upload.
-    for (const file of files) {
+    // Save what is typed first, then one photo per request. A photo that fails cannot cost the typed fields, and
+    // many large photos cannot fail together as one oversized upload.
+    for (const file of [null, ...files]) {
       const button = input?.form.querySelector("[data-photo-upload-submit]");
       if (!button || button.disabled) return;
       const transfer = new DataTransfer();
-      transfer.items.add(file);
+      if (file) transfer.items.add(file);
       input.files = transfer.files;
       const done = saved();
       input.form.requestSubmit(button);
