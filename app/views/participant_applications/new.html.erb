@@ -6,6 +6,9 @@
   <h1>Apply to <%= @program.name %></h1>
   <%= render "programs/application_instructions", program: @program %>
   <%= render "shared/errors", record: @application %>
+  <% if @application.persisted? %>
+    <p data-application-draft><strong>Draft, not submitted.</strong> Coordinators cannot see this application until you select Submit Application.</p>
+  <% end %>
   <% @user = @profile || current_user.dup %>
   <% @user.assign_attributes(@application.draft_profile.slice(*ApplicationDraft::PROFILE_FIELDS)) unless @profile %>
   <%= render "shared/errors", record: @user %>
@@ -32,5 +35,5 @@
       <%= link_to "Cancel Application", applications_profile_path, class: "button-link" %>
     <% end %>
   </div>
-  <p><small>Save a draft anytime and submit when ready. Drafts are private and deleted after 30 days.</small></p>
+  <p><small>To submit, agree to share your information above. Save a draft anytime and submit when ready. Drafts are private and deleted after 30 days.</small></p>
 </main>

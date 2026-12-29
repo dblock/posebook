@@ -60,9 +60,13 @@ RSpec.describe 'Application sharing', :aggregate_failures, :database, type: :sys
     expect(page).to have_button('Submit Application', disabled: false)
     find('[data-application-consent]').uncheck
     expect(page).to have_button('Submit Application', disabled: true)
+    expect(page).to have_no_css('[data-application-draft]')
+    expect(page).to have_text('To submit, agree to share your information above.')
     click_on 'Save Draft'
-    expect(page).to have_css('.flash', text: 'Draft saved.')
+    expect(page).to have_css('.flash', text: 'Draft saved. It has not been submitted.')
+    expect(page).to have_css('[data-application-draft]', text: 'Draft, not submitted.')
     expect(page).to have_button('Submit Application', disabled: true)
+    capture_screenshot('application-draft-not-submitted')
     expect(ParticipantApplication.find_by(user_id: applicant.id).status).to eq('draft')
   end
 
