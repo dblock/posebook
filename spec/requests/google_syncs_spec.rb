@@ -78,6 +78,11 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
                    .book(date: Date.current.next_occurring(:monday).iso8601))
   end
 
+  # The calendar opens on the current month, and the next Monday can fall in the month after it.
+  def booking_calendar_path(booking)
+    calendar_program_path(program, month: booking.date.strftime('%Y-%m'))
+  end
+
   def response_snapshot
     connection = response_connection
     booking = response_booking
@@ -93,7 +98,7 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     { 'needsAction' => 'Pending', 'accepted' => 'Accepted', 'tentative' => 'Tentative',
       'declined' => 'Declined' }.each do |status, label|
       sync.set(rsvp_status: status)
-      get calendar_program_path(program)
+      get booking_calendar_path(booking)
       cell = response.parsed_body.at_css("[data-date=\"#{booking.date.iso8601}\"]")
       expect(cell.at_css('.google-calendar-rsvp .status-label').text).to eq(label)
       expect(cell.css('.status-label').map(&:text)).to eq(['Booked', label])
@@ -109,7 +114,7 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
   it 'places Google responses inline beside booking badges without a visible prefix' do
     _, booking, = response_snapshot
     sign_in(organizer)
-    [calendar_program_path(program), history_program_path(program),
+    [booking_calendar_path(booking), history_program_path(program),
      program_participants_path(program), edit_program_organizer_booking_path(program, booking)].each do |path|
       get path
       rsvp = response.parsed_body.at_css('span.google-calendar-rsvp')
@@ -123,7 +128,7 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     _, booking, = response_snapshot
     [nil, booking.user, create_user].each do |viewer|
       sign_in(viewer) if viewer
-      get calendar_program_path(program)
+      get booking_calendar_path(booking)
       expect(response.parsed_body.at_css('.google-calendar-rsvp')).to be_nil
     end
 
@@ -158,18 +163,18 @@ RSpec.describe 'Google Calendar connections', :aggregate_failures, :database, ty
     connection, booking, sync = response_snapshot
     sign_in(create_user(roles: ['system_admin']))
     sync.set(rsvp_fingerprint: 'old-payload')
-    get calendar_program_path(program)
+    get booking_calendar_path(booking)
     expect(response.parsed_body.at_css('.google-calendar-rsvp')).to be_nil
     sync.set(rsvp_fingerprint: 'sent', rsvp_booking_id: BSON::ObjectId.new)
-    get calendar_program_path(program)
+    get booking_calendar_path(booking)
     expect(response.parsed_body.at_css('.google-calendar-rsvp')).to be_nil
     sync.set(rsvp_booking_id: booking.id)
     connection.update!(enabled: false)
-    get calendar_program_path(program)
+    get booking_calendar_path(booking)
     expect(response.parsed_body.at_css('.google-calendar-rsvp')).to be_nil
     connection.update!(enabled: true)
     program.memberships.coordinators.first.pull(roles: 'program_coordinator')
-    get calendar_program_path(program)
+    get booking_calendar_path(booking)
     expect(response.parsed_body.at_css('.google-calendar-rsvp')).to be_nil
   end
 
