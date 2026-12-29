@@ -218,4 +218,5 @@
 - [#259](https://github.com/dblock/posebook/pull/259): Tell crawlers to skip account, sign-in, invitation, and application pages, and turn away the bulk AI and marketing crawlers seen in production - [@dblock](https://github.com/dblock).
 - [#261](https://github.com/dblock/posebook/pull/261): Delete upcoming schedule exceptions from the Exceptions tab to restore the regular schedule for that date - [@dblock](https://github.com/dblock).
 - [#263](https://github.com/dblock/posebook/pull/263): Keep what was typed and show an error when saving a form or uploading a photo fails, and upload chosen application photos one at a time - [@dblock](https://github.com/dblock).
+- [#265](https://github.com/dblock/posebook/pull/265): Show on a saved application draft that it is not submitted, and say that submitting needs the sharing agreement - [@dblock](https://github.com/dblock).
 - Your contribution here.
