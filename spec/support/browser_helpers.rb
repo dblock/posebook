@@ -143,6 +143,24 @@ module BrowserHelpers
   end
   # rubocop:enable Spellcheck/Spelling
 
+  # Makes later POST requests from the page fail the way a dropped connection or a proxy does, and counts them.
+  def intercept_posts(status: nil)
+    posts = []
+    browser = page.driver.browser
+    browser.network.intercept
+    browser.on(:request) do |request|
+      next request.continue unless request.method == 'POST'
+
+      posts << request.url
+      next request.continue if status == :pass
+
+      next request.abort unless status
+
+      request.respond(responseCode: status, body: '<html><body>Request Entity Too Large</body></html>')
+    end
+    posts
+  end
+
   # Writes a full-page PNG only when BROWSER_SCREENSHOTS names a directory, for attaching to PRs.
   def capture_screenshot(name)
     directory = ENV.fetch('BROWSER_SCREENSHOTS', nil)

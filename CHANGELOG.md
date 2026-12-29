@@ -217,4 +217,5 @@
 - [#258](https://github.com/dblock/posebook/pull/258): Check upcoming bookings for due reminders every five minutes instead of every minute, and queue recorded booking emails every minute from a separate job - [@dblock](https://github.com/dblock).
 - [#259](https://github.com/dblock/posebook/pull/259): Tell crawlers to skip account, sign-in, invitation, and application pages, and turn away the bulk AI and marketing crawlers seen in production - [@dblock](https://github.com/dblock).
 - [#261](https://github.com/dblock/posebook/pull/261): Delete upcoming schedule exceptions from the Exceptions tab to restore the regular schedule for that date - [@dblock](https://github.com/dblock).
+- [#263](https://github.com/dblock/posebook/pull/263): Keep what was typed and show an error when saving a form or uploading a photo fails, and upload chosen application photos one at a time - [@dblock](https://github.com/dblock).
 - Your contribution here.

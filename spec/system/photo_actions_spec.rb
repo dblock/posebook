@@ -17,6 +17,14 @@ RSpec.describe 'Photo actions', :aggregate_failures, :database, type: :system do
     file.path
   end
 
+  def text_file
+    file = Tempfile.new(['notes', '.png'])
+    file.write('These are not pixels.')
+    file.flush
+    files << file
+    file.path
+  end
+
   def figure(photo)
     find("[data-photo='#{photo.id}']")
   end
@@ -164,6 +172,69 @@ RSpec.describe 'Photo actions', :aggregate_failures, :database, type: :system do
     expect(page).to have_css('.profile-photo', count: 3)
     expect_unchanged_page
     capture_screenshot('application-auto-upload')
+  end
+
+  it 'uploads several chosen application photos one request at a time' do
+    program = create_program(applications_enabled: true)
+    participant.update!(email_verified_at: Time.current)
+    sign_in_through_browser(participant)
+    visit new_program_participation_application_path(program)
+    mark_page
+    posts = intercept_posts(status: :pass)
+    fill_in 'Name', with: 'Staged applicant name'
+    attach_file 'Add Photos (Optional)', [image_file, image_file, image_file]
+    expect(page).to have_css('.profile-photo', count: 3)
+    expect(posts.size).to eq(3)
+    expect(page).to have_field('Name', with: 'Staged applicant name')
+    expect(participant.reload.profile_photos.size).to eq(3)
+    expect_unchanged_page
+  end
+
+  it 'keeps the application and shows an error when a photo upload does not reach the server' do
+    program = create_program(applications_enabled: true)
+    participant.update!(email_verified_at: Time.current)
+    sign_in_through_browser(participant)
+    visit new_program_participation_application_path(program)
+    mark_page
+    posts = intercept_posts
+    fill_in 'Name', with: 'Staged applicant name'
+    fill_in 'Message (Optional)', with: 'I have posed before.'
+    attach_file 'Add Photos (Optional)', [image_file, image_file]
+    expect(page).to have_css('.flash-alert', text: 'Check your connection and try again.')
+    expect(posts.size).to eq(1)
+    expect(page).to have_field('Name', with: 'Staged applicant name')
+    expect(page).to have_field('Message (Optional)', with: 'I have posed before.')
+    expect(page).to have_button('Save Draft', disabled: false)
+    expect(ParticipantApplication.where(user_id: participant.id)).to be_empty
+    expect_unchanged_page
+    capture_screenshot('application-upload-failed')
+  end
+
+  it 'stops uploading chosen application photos at one the server rejects and keeps its error' do
+    program = create_program(applications_enabled: true)
+    participant.update!(email_verified_at: Time.current)
+    sign_in_through_browser(participant)
+    visit new_program_participation_application_path(program)
+    mark_page
+    posts = intercept_posts(status: :pass)
+    attach_file 'Add Photos (Optional)', [image_file, text_file, image_file]
+    expect(page).to have_css('.flash-alert, [role="alert"]')
+    expect(page).to have_css('.profile-photo', count: 1)
+    expect(posts.size).to eq(2)
+    expect(participant.reload.profile_photos.size).to eq(1)
+    expect_unchanged_page
+  end
+
+  it 'keeps the gallery and shows an error when a photo upload does not reach the server' do
+    sign_in_through_browser(participant)
+    visit photos_profile_path
+    mark_page
+    intercept_posts
+    attach_file 'New Photo', image_file
+    expect(page).to have_css('.flash-alert', text: 'The photo could not be saved. Check your connection and try again.')
+    expect(page).to have_no_css('.profile-photo')
+    expect(page).to have_no_css('[aria-busy]')
+    expect_unchanged_page
   end
 
   it 'automatically uploads to program and administrator-managed account galleries without reloading' do
