@@ -260,3 +260,6 @@ Bytespider
 webindexer
 CrolBot
 SemrushBot
+kramdown
+commonmarker
+GFM

@@ -221,4 +221,5 @@
 - [#265](https://github.com/dblock/posebook/pull/265): Show on a saved application draft that it is not submitted, and say that submitting needs the sharing agreement - [@dblock](https://github.com/dblock).
 - [#266](https://github.com/dblock/posebook/pull/266): Make notices larger with a stronger outline, keep them for six seconds, and give them a larger Dismiss button - [@dblock](https://github.com/dblock).
 - [#267](https://github.com/dblock/posebook/pull/267): Save what was typed on the application form before uploading chosen photos, so a photo that fails cannot cost the typed fields - [@dblock](https://github.com/dblock).
+- [#268](https://github.com/dblock/posebook/pull/268): Render Markdown with kramdown in place of commonmarker, which has no binaries for Ruby 4.1, and show raw HTML as text - [@dblock](https://github.com/dblock).
 - Your contribution here.

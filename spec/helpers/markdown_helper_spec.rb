@@ -35,7 +35,28 @@ RSpec.describe MarkdownHelper, :aggregate_failures, type: :helper do
       <img src=x onerror=alert(1)> <a href="javascript:alert(1)" onclick="alert(1)">Raw</a>
     MARKDOWN
     expect(html.css('script, iframe, img, [onclick], [onerror]')).to be_empty
-    expect(html.css('a').filter_map { |link| link['href'].presence }).to be_empty
+    expect(html.css('a').filter_map { |link| link['href'].presence }).to eq(%w[https://example.test/embed])
+  end
+
+  it 'renders crossed-out text and links bare addresses outside code' do
+    html = rendered(<<~MARKDOWN)
+      ~~Sunday~~ Monday, see www.example.test or https://example.test/visit?a=1&b=2.
+
+      Write to studio@example.test, not `https://example.test/code`.
+    MARKDOWN
+    expect(html.at_css('del').text).to eq('Sunday')
+    expect(html.css('a').pluck('href')).to eq(
+      %w[//www.example.test https://example.test/visit?a=1&b=2 mailto:studio@example.test]
+    )
+    expect(html.at_css('code').text).to eq('https://example.test/code')
+  end
+
+  it 'leaves plain punctuation, tables, and attribute lists as written' do
+    paragraphs = ['"Doors" open 6--8pm... it\'s $$5.', "Fee | Time\n{: .note onclick=\"alert(1)\"}",
+                  "Term\n: Definition"]
+    html = rendered(paragraphs.join("\n\n"))
+    expect(html.css('p').map(&:text)).to eq(paragraphs)
+    expect(html.css('table, [onclick], .note')).to be_empty
   end
 
   it 'omits empty content instead of creating empty sections' do
