@@ -223,4 +223,5 @@
 - [#267](https://github.com/dblock/posebook/pull/267): Save what was typed on the application form before uploading chosen photos, so a photo that fails cannot cost the typed fields - [@dblock](https://github.com/dblock).
 - [#268](https://github.com/dblock/posebook/pull/268): Render Markdown with kramdown in place of commonmarker, which has no binaries for Ruby 4.1, and show raw HTML as text - [@dblock](https://github.com/dblock).
 - [#269](https://github.com/dblock/posebook/pull/269): Upgrade Ruby to 4.1.0 and Bundler to 4.1.4 - [@dblock](https://github.com/dblock).
+- [#270](https://github.com/dblock/posebook/pull/270): Update dependencies within their version constraints - [@dblock](https://github.com/dblock).
 - Your contribution here.
