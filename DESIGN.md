@@ -197,7 +197,7 @@ The `posebook` agent plugin in `plugins/posebook`, listed by the repository's Cl
 
 ## Architecture and Deployment
 
-Rails 8.1 server-rendered views, Ruby 4.0, Mongoid 9.1, and MongoDB 8.0 form the runtime. MongoDB replica-set transactions and public framework/provider APIs are required. `Gemfile.lock` is committed because this is an application.
+Rails 8.1 server-rendered views, Ruby 4.1, Mongoid 9.1, and MongoDB 8.0 form the runtime. MongoDB replica-set transactions and public framework/provider APIs are required. `Gemfile.lock` is committed because this is an application.
 
 Read-side batching and cached values are request-local. Authentication remembers both a resolved account and an absent account only within the current request; every new request rechecks credentials. Date rendering reuses localized civil-date strings by locale, date, and format without caching timestamp clocks or relative-day decisions. Calendar overviews share their displayed booking snapshot with the next-session card, and booking dashboards batch eligible Google Calendar connection reads while retaining current viewer and connection-authority checks.
 

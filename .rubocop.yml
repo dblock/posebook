@@ -10,7 +10,7 @@ plugins:
 
 AllCops:
   NewCops: enable
-  TargetRubyVersion: 4.0
+  TargetRubyVersion: 4.1
   Exclude:
     - 'coverage/**/*'
     - 'log/**/*'

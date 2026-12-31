@@ -233,37 +233,14 @@ GEM
     json (3.2.0)
     jwt (3.3.0)
       base64
-    kotoshu (1.0.9)
+    kotoshu (1.0.19)
       leptris (~> 1.9)
-      lutaml-model (~> 0.8)
+      lutaml (~> 0.12.48)
       moxml (~> 0.5)
       rb_sys (~> 0.9)
       rubyzip (>= 2.3, < 4)
       thor (~> 1.0)
-    kotoshu (1.0.9-aarch64-linux)
-      leptris (~> 1.9)
-      lutaml-model (~> 0.8)
-      moxml (~> 0.5)
-      rubyzip (>= 2.3, < 4)
-      thor (~> 1.0)
-    kotoshu (1.0.9-arm64-darwin)
-      leptris (~> 1.9)
-      lutaml-model (~> 0.8)
-      moxml (~> 0.5)
-      rubyzip (>= 2.3, < 4)
-      thor (~> 1.0)
-    kotoshu (1.0.9-x86_64-darwin)
-      leptris (~> 1.9)
-      lutaml-model (~> 0.8)
-      moxml (~> 0.5)
-      rubyzip (>= 2.3, < 4)
-      thor (~> 1.0)
-    kotoshu (1.0.9-x86_64-linux)
-      leptris (~> 1.9)
-      lutaml-model (~> 0.8)
-      moxml (~> 0.5)
-      rubyzip (>= 2.3, < 4)
-      thor (~> 1.0)
+      yeptris (~> 0.6)
     kramdown (2.6.1)
       rexml (>= 3.4.4)
     kramdown-parser-gfm (1.1.0)
@@ -291,15 +268,82 @@ GEM
     loofah (2.25.3)
       crass (~> 1.0.2)
       nokogiri (>= 1.19.5)
-    lutaml-model (0.8.194)
+    lutaml (0.12.53)
       base64 (>= 0.1.1)
       bigdecimal
       canon
       concurrent-ruby
-      liquid (>= 4.0, < 6.0)
-      moxml (~> 0.6.23)
+      liquid (~> 5.14)
+      moxml (~> 0.6.55)
       ostruct
-      parsanol (~> 1.5.0)
+      parsanol (~> 1.7)
+      rb_sys (~> 0.9.130)
+      rubyzip (~> 3.7)
+      thor (~> 1.4)
+    lutaml (0.12.53-aarch64-linux-gnu)
+      base64 (>= 0.1.1)
+      bigdecimal
+      canon
+      concurrent-ruby
+      liquid (~> 5.14)
+      moxml (~> 0.6.55)
+      ostruct
+      parsanol (~> 1.7)
+      rubyzip (~> 3.7)
+      thor (~> 1.4)
+    lutaml (0.12.53-aarch64-linux-musl)
+      base64 (>= 0.1.1)
+      bigdecimal
+      canon
+      concurrent-ruby
+      liquid (~> 5.14)
+      moxml (~> 0.6.55)
+      ostruct
+      parsanol (~> 1.7)
+      rubyzip (~> 3.7)
+      thor (~> 1.4)
+    lutaml (0.12.53-arm64-darwin)
+      base64 (>= 0.1.1)
+      bigdecimal
+      canon
+      concurrent-ruby
+      liquid (~> 5.14)
+      moxml (~> 0.6.55)
+      ostruct
+      parsanol (~> 1.7)
+      rubyzip (~> 3.7)
+      thor (~> 1.4)
+    lutaml (0.12.53-x86_64-darwin)
+      base64 (>= 0.1.1)
+      bigdecimal
+      canon
+      concurrent-ruby
+      liquid (~> 5.14)
+      moxml (~> 0.6.55)
+      ostruct
+      parsanol (~> 1.7)
+      rubyzip (~> 3.7)
+      thor (~> 1.4)
+    lutaml (0.12.53-x86_64-linux-gnu)
+      base64 (>= 0.1.1)
+      bigdecimal
+      canon
+      concurrent-ruby
+      liquid (~> 5.14)
+      moxml (~> 0.6.55)
+      ostruct
+      parsanol (~> 1.7)
+      rubyzip (~> 3.7)
+      thor (~> 1.4)
+    lutaml (0.12.53-x86_64-linux-musl)
+      base64 (>= 0.1.1)
+      bigdecimal
+      canon
+      concurrent-ruby
+      liquid (~> 5.14)
+      moxml (~> 0.6.55)
+      ostruct
+      parsanol (~> 1.7)
       rubyzip (~> 3.7)
       thor (~> 1.4)
     mail (2.9.1)
@@ -345,7 +389,9 @@ GEM
     mongoid-slug (7.1.0)
       mongoid (>= 7.0)
       stringex (~> 2.0)
-    moxml (0.6.27)
+    moxml (0.6.83)
+      rexml
+      yeptris
     multi_json (1.21.2)
     nap (1.2.0)
     net-http (0.10.0)
@@ -386,14 +432,14 @@ GEM
     ostruct (0.6.3)
     paint (2.3.0)
     parallel (2.3.0)
-    parsanol (1.5.32)
+    parsanol (1.8.21.5)
       rb_sys (~> 0.9.39)
-    parsanol (1.5.32-aarch64-linux)
-    parsanol (1.5.32-aarch64-linux-musl)
-    parsanol (1.5.32-arm64-darwin)
-    parsanol (1.5.32-x86_64-darwin)
-    parsanol (1.5.32-x86_64-linux)
-    parsanol (1.5.32-x86_64-linux-musl)
+    parsanol (1.8.21.5-aarch64-linux-gnu)
+    parsanol (1.8.21.5-aarch64-linux-musl)
+    parsanol (1.8.21.5-arm64-darwin)
+    parsanol (1.8.21.5-x86_64-darwin)
+    parsanol (1.8.21.5-x86_64-linux-gnu)
+    parsanol (1.8.21.5-x86_64-linux-musl)
     parser (3.3.14.0)
       ast (~> 2.4.1)
       racc
@@ -672,7 +718,6 @@ CHECKSUMS
   bigdecimal (4.1.3) sha256=61ebe1e5e559bdc3cc6f2c0ee7f427321fc838f59611c294356eb04d6e21cf66
   bson (5.2.0) sha256=c468c1e8a3cfa1e80531cc519a890f85586986721d8e305f83465cc36bb82608
   builder (3.3.0) sha256=497918d2f9dca528fdca4b88d84e4ef4387256d984b8154e9d5d3fe5a9c8835f
-  bundler (4.0.23) sha256=407ba8a1d928f412847f819aa5f8b6aef7c59fb51feb517112af8a165487287b
   canon (0.3.130) sha256=2faf405e2a567b78f480102eb8628d1e8d7a700e85a4155c938b810043372db6
   capybara (3.40.0) sha256=42dba720578ea1ca65fd7a41d163dd368502c191804558f6e0f71b391054aeef
   claide (1.1.0) sha256=6d3c5c089dde904d96aa30e73306d0d4bd444b1accb9b3125ce14a3c0183f82e
@@ -731,11 +776,7 @@ CHECKSUMS
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (3.2.0) sha256=4a4e222a9ee6ffb296ab3171b6b39d85fec83afc4e7b57eee17edf68c74aec87
   jwt (3.3.0) sha256=44cc34fbc341c148233cf66641522b4bce0dfb1ce55e8073f05c56f44f4ee546
-  kotoshu (1.0.9) sha256=2df354a3bf45c96a0e2c056cc2b344bcc09ba9bd1dcda03d3f25733dfca05644
-  kotoshu (1.0.9-aarch64-linux) sha256=92e792fab467b9ea2fb9916d64c044d0bff472eb15f543fec94c33eb11dc44b9
-  kotoshu (1.0.9-arm64-darwin) sha256=50a6622f784286fe50816175cd692349f1e0ce81be09f98eb9c9b95a40b96a60
-  kotoshu (1.0.9-x86_64-darwin) sha256=f2126c5334ce3b4cd90dc233a50bc394ff159412f61512b5c32b77659ace368c
-  kotoshu (1.0.9-x86_64-linux) sha256=e1a91c00443ea39f3525b1821a9e4d938e5bc1e2082d5c177c37cb794d0f0a84
+  kotoshu (1.0.19) sha256=0a7bb126cbfe3c6a4d704042929fdeb6f0ff87fbfcf1225f3e5415cde77dc5f5
   kramdown (2.6.1) sha256=fbef3479b69c875aacb118dde77a40d6cc3a91e2c1d505a4c3f3f9e92d142641
   kramdown-parser-gfm (1.1.0) sha256=fb39745516427d2988543bf01fc4cf0ab1149476382393e0e9c48592f6581729
   language_server-protocol (3.17.0.6) sha256=5ef2c0c138f8267e1bc631d3328347d354f96724b0af22f2c79516120443b7f0
@@ -750,7 +791,13 @@ CHECKSUMS
   liquid (5.14.0) sha256=e1020c2b2ee58c7a4d3bfdc7a331537bd27a783353748bff0bf27c6ac0c17065
   logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
   loofah (2.25.3) sha256=545f14eef0cc2a7de80df560530d593232b7c07e515c5c4e37532d9cb5b0185c
-  lutaml-model (0.8.194) sha256=03c34af1244ab9fb006f5e925cf690f6cf8e865678c4c4c7fc5eb80662af79ee
+  lutaml (0.12.53) sha256=b5c09bb5aaf6306f915f49eaaece984fc4409717ce49070afe83e1c5517cb1a0
+  lutaml (0.12.53-aarch64-linux-gnu) sha256=22507c6549ece2b0d86936d8d77d1899ee1cb45c605614be65335ddc0a7dfaa6
+  lutaml (0.12.53-aarch64-linux-musl) sha256=e22ad01cf93b5d29bdc6c0a55609a32ace416f08601d02a20606ed7a91081d6c
+  lutaml (0.12.53-arm64-darwin) sha256=f4b668dbb707ff7b3e3772c21e8d04aac8c00b30513529edb3f12ae52db988dc
+  lutaml (0.12.53-x86_64-darwin) sha256=ab9075ae5e34b93f958dd2c457c95d3463a4123152cdc3288354ef5d971f232c
+  lutaml (0.12.53-x86_64-linux-gnu) sha256=11cd5ba34cfbc33874bd0a6176bcae6161638aed61db5b3eb195f9eb088a0f30
+  lutaml (0.12.53-x86_64-linux-musl) sha256=e125b107a271a88ffb6cb32b5ee737bd023eb1e7c2953a534135489b65bb4929
   mail (2.9.1) sha256=06574eca475253d6c18145dd70af80d0eb970182d55053497c5f4d797ea160e8
   marcel (1.2.1) sha256=1678e9360e32f9eafa917c80029e2f6d10b2715c66a4b87b6d0da9b9cd1f859f
   matrix (0.4.3) sha256=a0d5ab7ddcc1973ff690ab361b67f359acbb16958d1dc072b8b956a286564c5b
@@ -767,7 +814,7 @@ CHECKSUMS
   mongoid-history (0.9.0) sha256=2edf25d5eb66b8afb4e11f1a42c9952d7e1e233ba251faec9dc8d3b9f8266a4d
   mongoid-scroll (2.0.1) sha256=37e73dd9e629101cae523dd65e877e561e418c3eb92c7e368246aa077a3eed27
   mongoid-slug (7.1.0) sha256=cbc65c1aae3a125ac1a16b705ceadffe39bf14567789ff5cbae30cc4ab2fc5cb
-  moxml (0.6.27) sha256=561fc9d9d2aaf357dd8785c757977bf0df1129e40761fa967fac5f8c116218d5
+  moxml (0.6.83) sha256=7ca2d9324f78a94449cc817df882404a1964cdaed425cdc36359d3a17ffa85ff
   multi_json (1.21.2) sha256=245531eaf54bdba57aba515ff08b4503505c5e09911daa89c5a561e2f85bea8e
   nap (1.2.0) sha256=fdb4fd0de5509edca600b471570d00ce90745c9c06dc7d877efb513401953051
   net-http (0.10.0) sha256=1a2ff6e37a05724973c43f2bf7bf105f59c36a4cd0a7e9b1c021a0a566987c27
@@ -790,13 +837,13 @@ CHECKSUMS
   ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   paint (2.3.0) sha256=327d623e4038619d5bd99ae5db07973859cd78400c7f0329eea283cef8e83be5
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
-  parsanol (1.5.32) sha256=fd5907601fd2e70d7026c546bf149d22d3ae897e1b7432363b0d8a5022c80756
-  parsanol (1.5.32-aarch64-linux) sha256=0e8c73c6130a88a088b0d38a01bb89b8bbd815178e3d78bbbc5981243b1dec70
-  parsanol (1.5.32-aarch64-linux-musl) sha256=cf9af9c96c6c17257bc9ce6f2e3e1dc7b6828e7342eaf7372c8123b7035658a9
-  parsanol (1.5.32-arm64-darwin) sha256=236144757302c3528b51c7cf344069071ba032174daf922e302fe066dc1bf288
-  parsanol (1.5.32-x86_64-darwin) sha256=f8963ed0c472733dfc06df12bcad247ce4c9c410f9fdc064b6318ba0eb161a24
-  parsanol (1.5.32-x86_64-linux) sha256=ee7b022908c1e2cafa799dc15ce492dd5847981e42e93c2815bc2ab38cfa7799
-  parsanol (1.5.32-x86_64-linux-musl) sha256=16fb8262160f2bd69968857ef0cf09f3b500df24828a2fe3e4c964c2d221cea8
+  parsanol (1.8.21.5) sha256=96b4a3b087afc744d82c0bd2684078e907b5a51b092b67df71f5448c475c25f1
+  parsanol (1.8.21.5-aarch64-linux-gnu) sha256=e6017d3e155c0fa73eefed87aa0f6b106d9039ab2d5fba69e92c780f8bfff18f
+  parsanol (1.8.21.5-aarch64-linux-musl) sha256=6eb31f7723660353d9136356fae0260b520a55d5b769e20ef5edf92b15efafd5
+  parsanol (1.8.21.5-arm64-darwin) sha256=523ae033a740a95a3b74124f97eeea6f4abb3ad7ae7b04003709085ef13b1acf
+  parsanol (1.8.21.5-x86_64-darwin) sha256=b7f043a4e07aa46ab583dec4283bba1118aa9902f10db29ca2e6e79fbd8aaac9
+  parsanol (1.8.21.5-x86_64-linux-gnu) sha256=67439f60d578621b890dbc58ded259957a5dee359eba49f95c8524a32288c3d4
+  parsanol (1.8.21.5-x86_64-linux-musl) sha256=c522147fbf3f6073a6cd359c140ae9d9868607a830b780bed0498203ce9273bf
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
   prettyprint (0.2.1) sha256=d555d57ea6d7cf001d4774b693546a6bd88bec1e778ddffb5c60b68ceec4b7d4
@@ -884,7 +931,7 @@ CHECKSUMS
   zeitwerk (2.8.3) sha256=2c85125a8467ce069e20123d1e709a08955c9d29c118c25b46b7b7fafdbb92e5
 
 RUBY VERSION
-  ruby 4.0.10
+  ruby 4.1.0
 
 BUNDLED WITH
-  4.0.23
+  4.1.4

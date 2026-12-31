@@ -1,5 +1,9 @@
 # Upgrading
 
+## Ruby 4.1
+
+Posebook now requires Ruby 4.1 and is tested on Ruby 4.1.0. The production image installs it. A deployment that runs outside the image must install Ruby 4.1.0 before it starts this version. No migration is required.
+
 ## Google Outbox Delivery
 
 The worker now delivers the Google Calendar and Contacts outboxes in its own loop instead of through `GoogleCalendarSyncJob` and `GoogleContactSyncJob`, which no longer exist and no longer run every five seconds. Deploy web and worker at the same version. A sync job that was queued during the deploy fails once with an uninitialized constant error and can be deleted from `queued_jobs`; the outbox entries it would have delivered are delivered by the new worker. No migration is required, and the `calendar` queue still decides which workers deliver.
